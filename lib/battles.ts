@@ -1,82 +1,62 @@
-export const PER_ROUND = 3;
-export const POOL_SIZE = 45;
-
-export const battles = [
-  { name: "Quick", rounds: 5 },
-  { name: "Classic", rounds: 10 },
-  { name: "Ultimate", rounds: 15 },
+export const categories = [
+  { name: "Earrings", ids: [0, 1, 8, 9, 16, 17, 18, 19, 20, 21] },
+  { name: "Necklaces", ids: [2, 3, 10, 11, 22, 23, 24, 25, 26, 27] },
+  { name: "Rings", ids: [4, 5, 12, 13, 28, 29, 30, 31, 32, 33] },
+  { name: "Bracelets", ids: [6, 7, 14, 15, 34, 35, 36, 37, 38, 39] },
+  // Skip duplicate Amazona entry (48) so every piece stays unique.
+  { name: "Wristwear", ids: [40, 41, 42, 43, 44, 45, 46, 47, 49] },
 ];
 
-export const pool = Array.from({ length: POOL_SIZE }, (_, index) => index);
+export const battles = [
+  { name: "Quick", groups: [0, 1] },
+  { name: "Classic", groups: [2, 3, 0, 1] },
+  { name: "Ultimate", groups: [1, 0, 4, 2, 3] },
+];
 
-function shuffle(list: number[], seed: number) {
-  const next = list.slice();
-  let state = seed >>> 0;
-  for (let i = next.length - 1; i > 0; i--) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    const j = Math.floor((state / 4294967296) * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
+// Keep about two thirds each round so bigger battles get more levels.
+export function survivors(count: number) {
+  if (count <= 1) return 1;
+  return Math.max(1, Math.min(count - 1, Math.ceil((count * 2) / 3)));
+}
+
+export function levels(size: number) {
+  let remaining = size;
+  let rounds = 0;
+  while (remaining > 1) {
+    remaining = survivors(remaining);
+    rounds += 1;
   }
-  return next;
+  return rounds;
 }
 
-export function levels(mode: number) {
-  return battles[mode]?.rounds ?? 0;
-}
-
-// Each round shows the same count of unique pieces. A battle never repeats one.
+// Only complete rounds count. The player chooses every survivor.
 export function bracket(mode: number, picks: number[], seed: number) {
   const battle = battles[mode];
   if (
     !Number.isInteger(mode) ||
     !battle ||
     !Array.isArray(picks) ||
-    !Number.isInteger(seed) ||
-    picks.length > battle.rounds + 1
+    !Number.isInteger(seed)
   )
     return null;
-
-  const need = battle.rounds * PER_ROUND;
-  if (need > pool.length) return null;
-  const deck = shuffle(pool, seed).slice(0, need);
-  const history: number[] = [];
-
-  for (let round = 0; round < battle.rounds; round++) {
-    const start = round * PER_ROUND;
-    const field = deck.slice(start, start + PER_ROUND);
-    if (field.length !== PER_ROUND) return null;
-    if (picks.length === round) {
-      return {
-        field,
-        history,
-        quota: 1,
-        rounds: battle.rounds,
-        phase: "round" as const,
-      };
-    }
-    const pick = picks[round];
-    if (!field.includes(pick)) return null;
-    history.push(pick);
+  let field = battle.groups.flatMap((i) => categories[i].ids);
+  if (picks.length > 120) return null;
+  for (let i = field.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 4294967296) * (i + 1));
+    [field[i], field[j]] = [field[j], field[i]];
   }
-
-  if (picks.length === battle.rounds) {
-    return {
-      field: history.slice(),
-      history,
-      quota: 1,
-      rounds: battle.rounds,
-      phase: "final" as const,
-    };
+  const history: number[][] = [];
+  let offset = 0;
+  while (offset < picks.length) {
+    if (field.length === 1) return null;
+    const quota = survivors(field.length);
+    const next = picks.slice(offset, offset + quota);
+    if (new Set(next).size !== quota || !next.every((id) => field.includes(id)))
+      return null;
+    history.push(next);
+    offset += quota;
+    field = next;
   }
-
-  const champion = picks[battle.rounds];
-  if (!history.includes(champion) || picks.length !== battle.rounds + 1)
-    return null;
-  return {
-    field: [champion],
-    history,
-    quota: 1,
-    rounds: battle.rounds,
-    phase: "done" as const,
-  };
+  return { field, history, quota: survivors(field.length) };
 }

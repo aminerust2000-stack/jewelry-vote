@@ -1,272 +1,362 @@
 [
   {
-    "name": "Gisele Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armband-armreif-gisele-925-sterling-silber/",
-    "image": "/u0.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Maca Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armband-armreif-maca-925-sterling-silber-zirkonia/",
-    "image": "/u1.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Aura Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/armband-aura-aus-925-sterling-silber/",
-    "image": "/u2.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Elada Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/armband-elada-mit-3er-bluete-aus-925-sterling-silber-zirkonia/",
-    "image": "/u3.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Gracja Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/armband-gracja-aus-925-sterling-silber-goldplattiert/",
-    "image": "/u4.webp",
+    "name": "Olivia Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-olivia-aus-925-sterling-silber-goldplattiert-mit-perlmutt/",
+    "image": "/8.webp",
     "material": "Gold-plated 925 Sterling Silver"
   },
   {
-    "name": "Liliane Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/armband-liliane-aus-925er-sterling-silber-weisser-zirkonia/",
-    "image": "/u5.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Amazona Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-amazona-matt-925-sterling-silber-gravur/",
-    "image": "/u6.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Malin Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-malin-schmal-925-sterling-silber/",
-    "image": "/u7.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Malo Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-malo-925-sterling-silber-2/",
-    "image": "/u8.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Quatro Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-quatro-925-sterling-silber/",
-    "image": "/u9.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Santana Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-santana-925-sterling-silber-goldplattiert/",
-    "image": "/u10.webp",
-    "material": "Gold-plated 925 Sterling Silver"
-  },
-  {
-    "name": "Tory Bangle",
-    "url": "https://www.mainpunkt.com/produkt/armreif-tory-925-sterling-silber-zirkonia/",
-    "image": "/u11.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Maxi Fleur Earrings",
-    "url": "https://www.mainpunkt.com/produkt/creolen-maxi-fleur-multicolor-mit-edelstein-aus-925er-sterling-silber/",
-    "image": "/u12.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Gaia Ring",
-    "url": "https://www.mainpunkt.com/produkt/edelsteinring-gaia-aus-925-sterling-silber/",
-    "image": "/u13.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Arbora Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-arbora-baum-des-lebens-aus-925-sterling-silber/",
-    "image": "/u14.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Eleni Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-eleni-mit-3er-bluete-aus-925-sterling-silber-zirkonia/",
-    "image": "/u15.webp",
+    "name": "Liora Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-liora-aus-925-sterling-silber/",
+    "image": "/13.webp",
     "material": "925 Sterling Silver"
   },
   {
     "name": "Liliane Necklace",
     "url": "https://www.mainpunkt.com/produkt/kette-liliane-aus-925er-sterling-silber-mit-zirkonia/",
-    "image": "/u16.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Lilly Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-lilly-aus-925er-sterling-silber-goldplattiert-zirkonia/",
-    "image": "/u17.webp",
-    "material": "Gold-plated 925 Sterling Silver"
-  },
-  {
-    "name": "Liora Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-liora-aus-925-sterling-silber/",
-    "image": "/u18.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Maxi Fleur Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-maxi-fleur-multicolor-mit-edelstein-aus-925-sterling-silber/",
-    "image": "/u19.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Olivia Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kette-olivia-aus-925er-sterling-silber-mit-perlmutt/",
-    "image": "/u20.webp",
+    "image": "/24.webp",
     "material": "925 Sterling Silver"
   },
   {
     "name": "Spike Necklace",
     "url": "https://www.mainpunkt.com/produkt/kette-spike-aus-925-sterling-silber-goldplattiert/",
-    "image": "/u21.webp",
+    "image": "/25.webp",
     "material": "Gold-plated 925 Sterling Silver"
   },
   {
-    "name": "Amphititre Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-amphititre-mit-edelstein-aus-925er-sterling-silber/",
-    "image": "/u22.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Coslic Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-coslic-aus-925er-sterling-silber/",
-    "image": "/u23.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Lilith Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-lilith-aus-925er-sterling-silber/",
-    "image": "/u24.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Nori Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-nori-aus-925er-sterling-silber/",
-    "image": "/u25.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Turma Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-turma-mit-edelstein-aus-925er-sterling-silber/",
-    "image": "/u26.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Zora Bracelet",
-    "url": "https://www.mainpunkt.com/produkt/kugelarmband-zora-aus-925er-sterling-silber/",
-    "image": "/u27.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Turma Necklace",
-    "url": "https://www.mainpunkt.com/produkt/kugelkette-turma-aus-925er-sterling-silber-mit-perlen-und-edelstein/",
-    "image": "/u28.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Arbora Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-arbora-baum-des-lebens-aus-925-sterling-silber/",
-    "image": "/u29.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Elada Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-elada-mit-2er-bluete-aus-925-sterling-silber-zirkonia/",
-    "image": "/u30.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Florine Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-florine-aus-925er-sterling-silber-zirkonia/",
-    "image": "/u31.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Gracja Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-gracja-aus-925-sterling-silber/",
-    "image": "/u32.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Liora Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-liora-aus-925-sterling-silber/",
-    "image": "/u33.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Malia Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-malia-aus-925-sterling-silber/",
-    "image": "/u34.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Ohrringe Mylie 925 Sterling Silber, matt geb\u00fcrstet Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-mylie-925-sterling-silber-matt-gebuerstet/",
-    "image": "/u35.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Olivia Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-olivia-aus-925-sterling-silber-mit-perlmutt/",
-    "image": "/u36.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Spike Earrings",
-    "url": "https://www.mainpunkt.com/produkt/ohrringe-spike-aus-925-sterling-silber/",
-    "image": "/u37.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Perla Earrings",
-    "url": "https://www.mainpunkt.com/produkt/perlenohrringe-perla-aus-925er-sterling-silber/",
-    "image": "/u38.webp",
-    "material": "925 Sterling Silver"
-  },
-  {
-    "name": "Amora Ring",
-    "url": "https://www.mainpunkt.com/produkt/ring-amora-925-sterling-silber/",
-    "image": "/u39.webp",
+    "name": "Gracja Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-gracja-aus-925er-sterling-silber/",
+    "image": "/33.webp",
     "material": "925 Sterling Silver"
   },
   {
     "name": "Elada Ring",
     "url": "https://www.mainpunkt.com/produkt/ring-elada-aus-925-sterling-silber-mit-zirkonia/",
-    "image": "/u40.webp",
+    "image": "/36.webp",
     "material": "925 Sterling Silver"
   },
   {
-    "name": "Eterna Ring",
-    "url": "https://www.mainpunkt.com/produkt/ring-eterna-925-sterling-silber/",
-    "image": "/u41.webp",
+    "name": "Elada Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/armband-elada-mit-3er-bluete-aus-925-sterling-silber-goldplattiert-zirkonia/",
+    "image": "/52.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Turma Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/kugelarmband-turma-mit-edelstein-aus-925er-sterling-silber-goldplattiert/",
+    "image": "/49.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Florine Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-florine-aus-925er-sterling-silber-goldplattiert-zirkonia/",
+    "image": "/10.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Spike Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-spike-aus-925-sterling-silber-rosegoldplattiert/",
+    "image": "/4.webp",
+    "material": "Rose gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Olivia Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-olivia-aus-925er-sterling-silber-goldplattiert-mit-perlmutt/",
+    "image": "/20.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Liora Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-liora-aus-925-sterling-silber/",
+    "image": "/27.webp",
     "material": "925 Sterling Silver"
   },
   {
-    "name": "Gracja Ring",
-    "url": "https://www.mainpunkt.com/produkt/ring-gracja-aus-925er-sterling-silber/",
-    "image": "/u42.webp",
+    "name": "Yara Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-yara-aus-925er-sterling-silber/",
+    "image": "/32.webp",
     "material": "925 Sterling Silver"
   },
   {
     "name": "Liliane Ring",
     "url": "https://www.mainpunkt.com/produkt/ring-liliane-aus-925er-sterling-silber-mit-weissem-zirkonia/",
-    "image": "/u43.webp",
+    "image": "/41.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Royale Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/tennisarmband-royale-aus-925er-sterling-silber-mit-weissem-zirkonia/",
+    "image": "/54.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Liliane Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/armband-liliane-aus-925er-sterling-silber-goldplattiert-weisser-zirkonia/",
+    "image": "/42.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Mylie Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-mylie-925-sterling-silber-matt-gebuerstet/",
+    "image": "/56.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Gracja Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-gracja-aus-925-sterling-silber/",
+    "image": "/57.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Malia Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-malia-aus-925-sterling-silber-goldplattiert/",
+    "image": "/58.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Elada Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-elada-mit-2er-bluete-aus-925-sterling-silber-zirkonia/",
+    "image": "/60.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Arbora Earrings",
+    "url": "https://www.mainpunkt.com/produkt/ohrringe-arbora-baum-des-lebens-aus-925-sterling-silber-goldplattiert/",
+    "image": "/62.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Perla Earrings",
+    "url": "https://www.mainpunkt.com/produkt/perlenohrringe-perla-aus-925er-sterling-silber/",
+    "image": "/64.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Turma Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kugelkette-turma-aus-925er-sterling-silber-goldplattiert-mit-perlen-und-edelstein/",
+    "image": "/14.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Maxi Fleur Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-maxi-fleur-multicolor-mit-edelstein-aus-925-sterling-silber-goldplattiert/",
+    "image": "/16.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Eleni Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-eleni-mit-3er-bluete-aus-925-sterling-silber-goldplattiert-zirkonia/",
+    "image": "/65.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Elada Necklace",
+    "url": "https://www.mainpunkt.com/produkt/y-kette-elada-aus-925-sterling-silber-goldplattiert-zirkonia/",
+    "image": "/67.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Arbora Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-arbora-baum-des-lebens-aus-925-sterling-silber-goldplattiert/",
+    "image": "/71.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Lilly Necklace",
+    "url": "https://www.mainpunkt.com/produkt/kette-lilly-aus-925er-sterling-silber-goldplattiert-zirkonia/",
+    "image": "/73.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Gaia Ring",
+    "url": "https://www.mainpunkt.com/produkt/edelsteinring-gaia-aus-925-sterling-silber/",
+    "image": "/29.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Smiley Coin Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-smiley-coin-aus-925-sterling-silber/",
+    "image": "/35.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Amora Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-amora-925-sterling-silber/",
+    "image": "/74.webp",
     "material": "925 Sterling Silver"
   },
   {
     "name": "Loop Ring",
     "url": "https://www.mainpunkt.com/produkt/ring-loop-925-sterling-silber/",
-    "image": "/u44.webp",
+    "image": "/75.webp",
     "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Senta Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-senta-aus-925-sterling-silber-mit-gruenem-zirkoniaring-senta-925-sterling-silber-mit-zirkonia-gruen/",
+    "image": "/79.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Talmana Ring",
+    "url": "https://www.mainpunkt.com/produkt/ring-talmana-925-sterling-silber/",
+    "image": "/84.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Coslic Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/kugelarmband-coslic-aus-925er-sterling-silber-hochwertig-goldplattiert/",
+    "image": "/46.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Gracja Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/armband-gracja-aus-925-sterling-silber-goldplattiert/",
+    "image": "/51.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Aura Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/armband-aura-aus-925-sterling-silber-goldplattiert/",
+    "image": "/85.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Nori Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/kugelarmband-nori-aus-925er-sterling-silber/",
+    "image": "/88.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Amphititre Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/kugelarmband-amphititre-mit-edelstein-aus-925er-sterling-silber-goldplattiert/",
+    "image": "/90.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Zora Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/kugelarmband-zora-aus-925er-sterling-silber-goldplattiert/",
+    "image": "/93.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Malin Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-malin-schmal-925-sterling-silber/",
+    "image": "/95.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Gisele Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armband-armreif-gisele-925-sterling-silber/",
+    "image": "/96.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Malo Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-malo-925-sterling-silber-2/",
+    "image": "/97.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Maca Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armband-armreif-maca-925-sterling-silber-zirkonia/",
+    "image": "/98.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Quatro Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-quatro-925-sterling-silber/",
+    "image": "/99.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Amazona Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-amazona-matt-925-sterling-silber-gravur/",
+    "image": "/100.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Santana Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-santana-925-sterling-silber-goldplattiert/",
+    "image": "/101.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Tory Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-tory-925-sterling-silber-zirkonia/",
+    "image": "/102.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Amazona Bangle",
+    "url": "https://www.mainpunkt.com/produkt/armreif-amazona-925-sterling-silber-silber-gravur/",
+    "image": "/103.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Tessa Bracelet",
+    "url": "https://www.mainpunkt.com/produkt/tennisarmband-tessa-aus-925er-sterling-silber-mit-weissem-zirkonia/",
+    "image": "/87.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Rosalie Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-rosalie-edelstein-mit-925-sterling-silber-goldplattiert/",
+    "image": "/104.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Rosalie Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-rosalie-edelstein-mit-925-sterling-silber/",
+    "image": "/105.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Antibes II Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-antibes-ii-edelstein-mit-925-sterling-silber/",
+    "image": "/106.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Luma Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-luma-edelstein-mit-925-sterling-silber/",
+    "image": "/107.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Luma Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-luma-edelstein-mit-925-sterling-silber-goldplattiert/",
+    "image": "/108.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Gerrit Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-gerrit-edelstein-mit-925-sterling-silber-goldplattiert/",
+    "image": "/109.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Akela Anklet",
+    "url": "https://www.mainpunkt.com/produkt/kugelfusskette-akela-edelstein-mit-925-sterling-silber/",
+    "image": "/110.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Mondello Anklet",
+    "url": "https://www.mainpunkt.com/produkt/fusskette-mondello-925-sterling-silber/",
+    "image": "/112.webp",
+    "material": "925 Sterling Silver"
+  },
+  {
+    "name": "Pia Anklet",
+    "url": "https://www.mainpunkt.com/produkt/fusskette-pia-925-sterling-silber-goldplattiert/",
+    "image": "/113.webp",
+    "material": "Gold-plated 925 Sterling Silver"
+  },
+  {
+    "name": "Lucia Anklet",
+    "url": "https://www.mainpunkt.com/produkt/fusskette-lucia-925-sterling-silber-goldplattiert/",
+    "image": "/114.webp",
+    "material": "Gold-plated 925 Sterling Silver"
   }
 ]
