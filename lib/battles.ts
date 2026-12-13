@@ -1,12 +1,5 @@
-export const categories = [
-  { name: "Earrings", ids: [0, 1, 8, 9, 16, 17, 18, 19, 20, 21] },
-  { name: "Necklaces", ids: [2, 3, 10, 11, 22, 23, 24, 25, 26, 27] },
-  { name: "Rings", ids: [4, 5, 12, 13, 28, 29, 30, 31, 32, 33] },
-  { name: "Bracelets", ids: [6, 7, 14, 15, 34, 35, 36, 37, 38, 39] },
-  { name: "Wristwear", ids: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49] },
-];
-
-export const PER_ROUND = 10;
+export const PER_ROUND = 3;
+export const POOL_SIZE = 45;
 
 export const battles = [
   { name: "Quick", rounds: 5 },
@@ -14,7 +7,7 @@ export const battles = [
   { name: "Ultimate", rounds: 15 },
 ];
 
-export const pool = categories.flatMap((category) => category.ids);
+export const pool = Array.from({ length: POOL_SIZE }, (_, index) => index);
 
 function shuffle(list: number[], seed: number) {
   const next = list.slice();
@@ -27,11 +20,11 @@ function shuffle(list: number[], seed: number) {
   return next;
 }
 
-// Every battle round shows the same 10 pieces; only round count rises 5 → 10 → 15.
 export function levels(mode: number) {
   return battles[mode]?.rounds ?? 0;
 }
 
+// Each round shows the same count of unique pieces. A battle never repeats one.
 export function bracket(mode: number, picks: number[], seed: number) {
   const battle = battles[mode];
   if (
@@ -43,25 +36,15 @@ export function bracket(mode: number, picks: number[], seed: number) {
   )
     return null;
 
-  const deck = shuffle(pool, seed);
+  const need = battle.rounds * PER_ROUND;
+  if (need > pool.length) return null;
+  const deck = shuffle(pool, seed).slice(0, need);
   const history: number[] = [];
-  let cursor = 0;
-
-  const deal = () => {
-    const field: number[] = [];
-    let guard = 0;
-    while (field.length < PER_ROUND && guard < pool.length * 3) {
-      if (cursor >= deck.length) cursor = 0;
-      const id = deck[cursor++];
-      guard += 1;
-      if (!field.includes(id)) field.push(id);
-    }
-    return field.length === PER_ROUND ? field : null;
-  };
 
   for (let round = 0; round < battle.rounds; round++) {
-    const field = deal();
-    if (!field) return null;
+    const start = round * PER_ROUND;
+    const field = deck.slice(start, start + PER_ROUND);
+    if (field.length !== PER_ROUND) return null;
     if (picks.length === round) {
       return {
         field,
