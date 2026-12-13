@@ -337,7 +337,7 @@ export async function loadAnalytics() {
         name: displayNameFor(row.player),
         points: row.points,
         games: row.games_completed,
-        level: levelFor(row.points),
+        level: levelFor(row.points, row.games_completed),
       })),
       achievements: achievementRows.map((row) => ({
         id: row.id,

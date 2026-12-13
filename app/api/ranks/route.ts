@@ -25,7 +25,7 @@ export async function GET(req: Request) {
         rank: index + 1,
         name: displayNameFor(row.player),
         points: row.points,
-        level: levelFor(row.points),
+        level: levelFor(row.points, row.games_completed),
         games: row.games_completed,
       })),
     },

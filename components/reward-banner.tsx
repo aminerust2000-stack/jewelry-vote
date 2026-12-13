@@ -9,7 +9,8 @@ export function RewardBanner({ active }: { active: boolean }) {
   const progress = useProgress();
   const awarded = progress.lastAwarded;
   const unlocked = progress.lastNewAchievements ?? [];
-  const xp = xpIntoLevel(progress.points);
+  const xp = xpIntoLevel(progress.points, progress.gamesCompleted);
+  const level = Math.max(progress.level || 1, xp.level);
 
   useEffect(() => {
     if (!active || !awarded) return;
@@ -36,7 +37,7 @@ export function RewardBanner({ active }: { active: boolean }) {
       )}
       <div className="reward-level">
         <span className="reward-level-tag">
-          {ar.level} {xp.level}
+          {ar.level} {level}
         </span>
         <div className="reward-bar">
           <i
@@ -51,7 +52,7 @@ export function RewardBanner({ active }: { active: boolean }) {
         <p className="reward-levelup">
           {ar.levelUp}
           {progress.previousLevel
-            ? ` ${progress.previousLevel} → ${xp.level}`
+            ? ` ${progress.previousLevel} → ${level}`
             : ""}
         </p>
       )}

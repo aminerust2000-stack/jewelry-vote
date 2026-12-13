@@ -150,27 +150,46 @@ export function record(
   shuffle = false,
   selection: number[] = [],
 ) {
+  // Play-again must flush the crowned ballot before wiping it, or the server
+  // never sees the finish and levels/points never award.
+  if (shuffle) {
+    void replayMode(mode);
+    return;
+  }
   const player = snapshot();
   const ballots = player.ballots.slice();
   ballots[mode] = picks;
   const drafts = player.drafts.slice();
   drafts[mode] = selection;
-  const seeds = player.seeds.slice();
-  // Local shuffle is temporary; server seed from ensurePlaySession / sync wins.
-  if (shuffle) seeds[mode] = seed();
   update({
     ...player,
     ballots,
     drafts,
-    seeds,
     pending: [...new Set([...player.pending, mode])],
   });
-  if (shuffle) {
-    void (async () => {
-      await ensurePlaySession(mode, true);
-      await sync();
-    })();
+  void sync();
+}
+
+/** Sync the current ballot (including a crown), then start a fresh seed. */
+async function replayMode(mode: number) {
+  try {
+    await sync();
+  } catch {
+    /* Still reset locally so the player can continue; pending stays queued. */
   }
+  const player = snapshot();
+  const ballots = player.ballots.slice();
+  ballots[mode] = [];
+  const drafts = player.drafts.slice();
+  drafts[mode] = [];
+  update({
+    ...player,
+    ballots,
+    drafts,
+    pending: [...new Set([...player.pending, mode])],
+  });
+  await ensurePlaySession(mode, true);
+  await sync();
 }
 
 async function ensureCredentials() {
@@ -220,10 +239,21 @@ export async function ensurePlaySession(mode: number, reset = false) {
 }
 
 let sending: Promise<void> | undefined;
-export function sync() {
-  return (sending ??= flush().finally(() => {
+export function sync(): Promise<void> {
+  // Coalesce in-flight flushes, then always re-check pending so a crown that
+  // lands as the previous pass finishes is not dropped.
+  if (sending) {
+    return sending.then(() =>
+      snapshot().pending.length ? sync() : undefined,
+    );
+  }
+  const pass = flush().finally(() => {
     sending = undefined;
-  }));
+  });
+  sending = pass;
+  return pass.then(() =>
+    snapshot().pending.length ? sync() : undefined,
+  );
 }
 async function flush() {
   while (snapshot().pending.length) {

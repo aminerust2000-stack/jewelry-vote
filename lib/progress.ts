@@ -43,10 +43,11 @@ export async function loadProgress(
     [player],
   );
   const points = row?.points ?? 0;
+  const gamesCompleted = row?.games_completed ?? 0;
   return {
     points,
-    level: levelFor(points),
-    gamesCompleted: row?.games_completed ?? 0,
+    level: levelFor(points, gamesCompleted),
+    gamesCompleted,
     achievements: asAchievements(row?.achievements),
   };
 }
@@ -109,10 +110,11 @@ export async function maybeAwardCompletion(
         [player],
       );
       const points = row?.points ?? 0;
+      const gamesCompleted = row?.games_completed ?? 0;
       return {
         points,
-        level: levelFor(points),
-        gamesCompleted: row?.games_completed ?? 0,
+        level: levelFor(points, gamesCompleted),
+        gamesCompleted,
         achievements: asAchievements(row?.achievements),
       };
     }
@@ -186,11 +188,12 @@ export async function maybeAwardCompletion(
     unlock("style_trio", stylesDone.size >= 3);
     unlock("five_games", gamesCompleted >= 5);
     unlock("ten_games", gamesCompleted >= 10);
-    unlock("level_five", levelFor(points) >= 5);
+    unlock("level_five", levelFor(points, gamesCompleted) >= 5);
 
     const achievementBonus = newly.length * 5;
     const totalPoints = points + achievementBonus;
     const achievements = [...owned];
+    const level = levelFor(totalPoints, gamesCompleted);
 
     await query(
       `update player_progress
@@ -211,7 +214,7 @@ export async function maybeAwardCompletion(
 
     return {
       points: totalPoints,
-      level: levelFor(totalPoints),
+      level,
       gamesCompleted,
       achievements,
       awarded: awarded + achievementBonus,
