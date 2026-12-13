@@ -5,18 +5,20 @@ import {
   raffleJoinedFor,
   upsertRaffleEntry,
 } from "@/lib/progress";
+import {
+  isPlayerId,
+  readPlayerSecret,
+  verifyPlayerSecret,
+} from "@/lib/player-auth";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
-
-const UUID =
-  /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 /** Public status only — never returns stored email/phone. */
 export async function GET(req: Request) {
-  if (!rateLimit(clientKey(req, "raffle-get"), 60, 60_000)) {
+  if (!(await rateLimit(clientKey(req, "raffle-get"), 60, 60_000))) {
     return new Response(null, { status: 429 });
   }
   const player = new URL(req.url).searchParams.get("player") ?? "";
-  if (!UUID.test(player)) {
+  if (!isPlayerId(player)) {
     return Response.json({ error: "bad_player" }, { status: 400 });
   }
   const [progress, joined] = await Promise.all([
@@ -41,13 +43,20 @@ export async function POST(req: Request) {
   ) {
     return new Response(null, { status: 403 });
   }
-  if (!rateLimit(clientKey(req, "raffle-post"), 20, 60_000)) {
+  if (!(await rateLimit(clientKey(req, "raffle-post"), 10, 60_000))) {
     return new Response(null, { status: 429 });
   }
-  const body = (await req.json().catch(() => null)) ?? {};
+  const body = ((await req.json().catch(() => null)) ?? {}) as Record<
+    string,
+    unknown
+  >;
   const player = typeof body.player === "string" ? body.player : "";
-  if (!UUID.test(player)) {
+  const secret = readPlayerSecret(req, body);
+  if (!isPlayerId(player)) {
     return Response.json({ error: "bad_player" }, { status: 400 });
+  }
+  if (!(await verifyPlayerSecret(player, secret))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const email = normalizeEmail(body.email);
   const phone = normalizePhone(body.phone);
@@ -62,10 +71,14 @@ export async function POST(req: Request) {
   }
   const result = await upsertRaffleEntry(player, email, phone);
   if ("error" in result) {
-    const status = result.error === "need_game" ? 403 : 400;
+    const status =
+      result.error === "need_game"
+        ? 403
+        : result.error === "contact_taken"
+          ? 409
+          : 400;
     return Response.json({ error: result.error }, { status });
   }
-  // Confirm join without echoing contact fields back to the browser.
   return Response.json(
     {
       ok: true,

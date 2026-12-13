@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   ) {
     return new Response(null, { status: 403 });
   }
-  if (!rateLimit(clientKey(req, "admin-login"), 10, 15 * 60_000)) {
+  if (!(await rateLimit(clientKey(req, "admin-login"), 5, 15 * 60_000))) {
     return Response.json({ error: "rate" }, { status: 429 });
   }
   const body = (await req.json().catch(() => null)) ?? {};

@@ -5,7 +5,7 @@ import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 /** Public player board: generated names + points only. No UUID/contact. */
 export async function GET(req: Request) {
-  if (!rateLimit(clientKey(req, "ranks"), 60, 60_000)) {
+  if (!(await rateLimit(clientKey(req, "ranks"), 60, 60_000))) {
     return new Response(null, { status: 429 });
   }
   const rows = await sql<{

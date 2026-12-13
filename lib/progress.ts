@@ -256,22 +256,47 @@ export async function upsertRaffleEntry(
   if (progress.gamesCompleted < 1) {
     return { error: "need_game" as const };
   }
+
+  if (email) {
+    const [taken] = await sql<{ player: string }>(
+      `select player from raffle_entries
+       where lower(email) = lower($1) and player <> $2
+       limit 1`,
+      [email, player],
+    );
+    if (taken) return { error: "contact_taken" as const };
+  }
+  if (phone) {
+    const digits = phone.replace(/\D/g, "");
+    const [taken] = await sql<{ player: string }>(
+      `select player from raffle_entries
+       where regexp_replace(phone, '\D', '', 'g') = $1 and player <> $2
+       limit 1`,
+      [digits, player],
+    );
+    if (taken) return { error: "contact_taken" as const };
+  }
+
   await sql(
     `insert into player_progress(player, points, games_completed, achievements)
      values ($1, $2, $3, $4::text[])
      on conflict (player) do nothing`,
     [player, progress.points, progress.gamesCompleted, progress.achievements],
   );
-  await sql(
-    `insert into raffle_entries(player, email, phone, points)
-     values ($1, $2, $3, $4)
-     on conflict (player) do update
-       set email = excluded.email,
-           phone = excluded.phone,
-           points = excluded.points,
-           updated_at = now()`,
-    [player, email, phone, progress.points],
-  );
+  try {
+    await sql(
+      `insert into raffle_entries(player, email, phone, points)
+       values ($1, $2, $3, $4)
+       on conflict (player) do update
+         set email = excluded.email,
+             phone = excluded.phone,
+             points = excluded.points,
+             updated_at = now()`,
+      [player, email, phone, progress.points],
+    );
+  } catch {
+    return { error: "contact_taken" as const };
+  }
   return { progress, joined: true as const };
 }
 

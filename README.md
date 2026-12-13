@@ -6,7 +6,7 @@ Use Node 22, `npm ci`, then `npm run dev`. Run `npm run lint` and `npm run build
 
 One editable ballot per browser and battle size counts toward the shared leaderboard. Play again resets that ballot; undo reopens the previous round. A random browser key, progress, unsynced picks and bookmarks use local storage or in-tab memory if blocked. Clearing storage or using a different browser allows a new ballot. This is a casual game, not a verified election. Previous game formats remain separate from the new rankings.
 
-**Progression:** finishing a game awards points (more for Classic/Ultimate), levels, and achievements. Lifetime progress is stored in Postgres so play-again does not erase it.
+**Progression:** finishing a game awards points (more for Classic/Ultimate), levels, and achievements. Lifetime progress is stored in Postgres so play-again does not erase it. Votes require a server-issued player secret; each mode uses a server-owned seed and only accepts round-by-round ballot changes (no one-shot fake crowns).
 
 **Raffle:** after the first completed game, a quiet opt-in on the results screen accepts email and/or phone. Contacts stay private (never returned by public APIs). Raffle weight equals the player’s points. The private admin app can list entrants and run a weighted draw.
 

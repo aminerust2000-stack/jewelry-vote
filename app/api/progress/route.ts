@@ -7,7 +7,7 @@ const UUID =
 
 /** Public progress only — never returns raffle email/phone. */
 export async function GET(req: Request) {
-  if (!rateLimit(clientKey(req, "progress"), 60, 60_000)) {
+  if (!(await rateLimit(clientKey(req, "progress"), 60, 60_000))) {
     return new Response(null, { status: 429 });
   }
   const player = new URL(req.url).searchParams.get("player") ?? "";

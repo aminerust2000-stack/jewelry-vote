@@ -7,7 +7,7 @@ async function gate(req: Request) {
   if (site !== null && !["same-origin", "none"].includes(site)) {
     return new Response(null, { status: 403 });
   }
-  if (!rateLimit(clientKey(req, "admin-raffle"), 30, 60_000)) {
+  if (!(await rateLimit(clientKey(req, "admin-raffle"), 20, 60_000))) {
     return new Response(null, { status: 429 });
   }
   if (!adminPassword() && (process.env.CURSOR_APP_ID?.trim() ?? "") !== "") {

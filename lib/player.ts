@@ -3,9 +3,9 @@ import { MODE_COUNT, bracket, pack } from "./battles";
 import { applyProgress } from "./progress-client";
 import type { ProgressSnapshot } from "./progress-shared";
 
-
 type Player = {
   key: string;
+  secret: string;
   seeds: number[];
   saved: number[];
   ballots: number[][];
@@ -14,6 +14,7 @@ type Player = {
 };
 const empty: Player = {
   key: "",
+  secret: "",
   seeds: Array.from({ length: MODE_COUNT }, () => 0),
   saved: [],
   ballots: Array.from({ length: MODE_COUNT }, () => []),
@@ -28,13 +29,13 @@ function subscribe(fn: () => void) {
     subscribers.delete(fn);
   };
 }
-// The draw is cosmetic. Only the ballot ID needs secure randomness.
 function seed() {
   return Math.floor(Math.random() * 2 ** 32);
 }
 function blank(): Player {
   return {
-    key: globalThis.crypto?.randomUUID?.() ?? "",
+    key: "",
+    secret: "",
     saved: [],
     pending: [],
     seeds: Array.from({ length: MODE_COUNT }, () => seed()),
@@ -42,20 +43,26 @@ function blank(): Player {
     drafts: Array.from({ length: MODE_COUNT }, () => [] as number[]),
   };
 }
-function migrate(value: Player): Player | null {
+function migrate(value: Player & { secret?: string }): Player | null {
+  // Legacy saves without a server secret must re-register.
+  if (typeof value.secret !== "string" || value.secret.length < 16) {
+    const next = blank();
+    next.saved = Array.isArray(value.saved) ? value.saved : [];
+    return next;
+  }
   if (
     value.ballots?.length === MODE_COUNT &&
     value.drafts?.length === MODE_COUNT &&
     value.seeds?.length === MODE_COUNT &&
     value.ballots.every((p, i) => bracket(i, p, value.seeds[i]))
   ) {
-    return value;
+    return value as Player;
   }
   const next = blank();
-  next.key = typeof value.key === "string" ? value.key : next.key;
+  next.key = typeof value.key === "string" ? value.key : "";
+  next.secret = value.secret;
   next.saved = Array.isArray(value.saved) ? value.saved : [];
 
-  // Old 15-mode saves: size×style without game index → game 0.
   if (
     value.ballots?.length === 15 &&
     value.drafts?.length === 15 &&
@@ -76,7 +83,6 @@ function migrate(value: Player): Player | null {
     if (next.ballots.every((p, i) => bracket(i, p, next.seeds[i]))) return next;
   }
 
-  // Oldest 3-mode mix-only saves.
   if (
     value.ballots?.length === 3 &&
     value.drafts?.length === 3 &&
@@ -150,6 +156,7 @@ export function record(
   const drafts = player.drafts.slice();
   drafts[mode] = selection;
   const seeds = player.seeds.slice();
+  // Local shuffle is temporary; server seed from ensurePlaySession / sync wins.
   if (shuffle) seeds[mode] = seed();
   update({
     ...player,
@@ -158,9 +165,60 @@ export function record(
     seeds,
     pending: [...new Set([...player.pending, mode])],
   });
+  if (shuffle) {
+    void (async () => {
+      await ensurePlaySession(mode, true);
+      await sync();
+    })();
+  }
 }
 
-// Serialize writes and retry the latest full ballot, including undo actions.
+async function ensureCredentials() {
+  const player = snapshot();
+  if (player.key && player.secret) return player;
+  const response = await fetch("/api/player", { cache: "no-store" });
+  if (!response.ok) throw new Error("Player ID unavailable");
+  const data = (await response.json()) as { player?: string; secret?: string };
+  if (!data.player || !data.secret) throw new Error("Player ID unavailable");
+  const next = { ...snapshot(), key: data.player, secret: data.secret };
+  update(next);
+  return next;
+}
+
+/** Bind this browser to a server-owned seed before picks are made. */
+export async function ensurePlaySession(mode: number, reset = false) {
+  const { key, secret } = await ensureCredentials();
+  const res = await fetch("/api/play/start", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Player-Secret": secret,
+    },
+    body: JSON.stringify({ player: key, mode, reset, secret }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error("Play session unavailable");
+  const body = (await res.json()) as { seed?: number; picks?: number[] };
+  if (!Number.isInteger(body.seed)) throw new Error("Play session unavailable");
+  const player = snapshot();
+  const seeds = player.seeds.slice();
+  seeds[mode] = body.seed as number;
+  const ballots = player.ballots.slice();
+  const drafts = player.drafts.slice();
+  const serverPicks = Array.isArray(body.picks) ? body.picks : [];
+  if (
+    reset ||
+    !bracket(mode, serverPicks, body.seed as number) ||
+    !bracket(mode, ballots[mode] ?? [], body.seed as number) ||
+    (ballots[mode]?.length ?? 0) !== serverPicks.length
+  ) {
+    ballots[mode] = serverPicks;
+    drafts[mode] = [];
+  }
+  update({ ...player, seeds, ballots, drafts });
+  return body.seed as number;
+}
+
 let sending: Promise<void> | undefined;
 export function sync() {
   return (sending ??= flush().finally(() => {
@@ -169,23 +227,23 @@ export function sync() {
 }
 async function flush() {
   while (snapshot().pending.length) {
-    if (!snapshot().key) {
-      const response = await fetch("/api/player", { cache: "no-store" });
-      if (!response.ok) throw new Error("Player ID unavailable");
-      const key = await response.text();
-      update({ ...snapshot(), key });
-    }
+    await ensureCredentials();
     const {
       key,
+      secret,
       seeds,
       ballots,
       pending: [mode],
     } = snapshot();
     const res = await fetch("/api/votes", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Player-Secret": secret,
+      },
       body: JSON.stringify({
         player: key,
+        secret,
         mode,
         picks: ballots[mode],
         seed: seeds[mode],
@@ -193,17 +251,27 @@ async function flush() {
       signal: AbortSignal.timeout(12000),
       keepalive: true,
     });
-    if (!res.ok) throw new Error("Vote not synced");
-    if (res.status === 200) {
-      const body = (await res.json().catch(() => null)) as {
-        progress?: ProgressSnapshot;
-      } | null;
-      if (body?.progress) applyProgress(body.progress);
+    if (res.status === 409) {
+      await ensurePlaySession(mode, false);
+      continue;
     }
+    if (!res.ok) throw new Error("Vote not synced");
+    const body = (await res.json().catch(() => null)) as {
+      progress?: ProgressSnapshot;
+      seed?: number;
+    } | null;
+    if (body?.progress) applyProgress(body.progress);
     const latest = snapshot();
+    const seedsNext = latest.seeds.slice();
+    if (Number.isInteger(body?.seed)) seedsNext[mode] = body!.seed as number;
     if (latest.ballots[mode] === ballots[mode]) {
-      update({ ...latest, pending: latest.pending.filter((i) => i !== mode) });
+      update({
+        ...latest,
+        seeds: seedsNext,
+        pending: latest.pending.filter((i) => i !== mode),
+      });
+    } else if (Number.isInteger(body?.seed)) {
+      update({ ...latest, seeds: seedsNext });
     }
   }
 }
-

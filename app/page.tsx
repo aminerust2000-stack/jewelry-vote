@@ -40,7 +40,14 @@ import {
   styles,
   unpack,
 } from "@/lib/battles";
-import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
+import {
+  draft,
+  ensurePlaySession,
+  record,
+  sync,
+  toggleSaved,
+  usePlayer,
+} from "@/lib/player";
 import { refreshProgress, useProgress } from "@/lib/progress-client";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
@@ -114,6 +121,20 @@ export default function Poll() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
+  useEffect(() => {
+    if (mode === undefined) return;
+    let active = true;
+    ensurePlaySession(mode, false)
+      .then(() => {
+        if (active) reload((n) => n + 1);
+      })
+      .catch(() => {
+        /* sync/retry will surface errors */
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
   useEffect(() => {
     let active = true;
     async function load() {

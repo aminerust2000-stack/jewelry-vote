@@ -98,6 +98,7 @@ export const ar = {
   raffleError: "تعذر التسجيل. تحققي من البيانات.",
   raffleBadEmail: "بريداً غير صالح",
   raffleBadPhone: "رقماً غير صالح",
+  raffleTaken: "هذا البريد أو الجوال مسجّل مسبقاً.",
   modes: ["سريعة", "كلاسيكية", "كبرى"] as const,
   styles: ["خلطة", "أقراط", "قلائد", "خواتم", "أساور"] as const,
   styleCount: "أنواع",

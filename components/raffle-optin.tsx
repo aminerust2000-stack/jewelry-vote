@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ar } from "@/lib/ar";
 import { markRaffleJoined, useProgress } from "@/lib/progress-client";
+import { usePlayer } from "@/lib/player";
 import { play } from "@/lib/sfx";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function RaffleOptIn({ playerKey, eligible }: Props) {
+  const { secret } = usePlayer();
   const progress = useProgress();
   const [email, setEmail] = useState(progress.raffleEmail ?? "");
   const [phone, setPhone] = useState(progress.rafflePhone ?? "");
@@ -52,9 +54,13 @@ export function RaffleOptIn({ playerKey, eligible }: Props) {
     try {
       const res = await fetch("/api/raffle", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Player-Secret": secret,
+        },
         body: JSON.stringify({
           player: playerKey,
+          secret,
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
         }),
@@ -64,6 +70,7 @@ export function RaffleOptIn({ playerKey, eligible }: Props) {
         if (body.error === "bad_email") setError(ar.raffleBadEmail);
         else if (body.error === "bad_phone") setError(ar.raffleBadPhone);
         else if (body.error === "need_game") setError(ar.raffleNeedOne);
+        else if (body.error === "contact_taken") setError(ar.raffleTaken);
         else setError(ar.raffleError);
         return;
       }
