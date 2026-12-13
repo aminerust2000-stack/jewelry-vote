@@ -60,7 +60,7 @@ export default function Poll() {
   const battle = battles[mode];
   const picks = ballots[mode] ?? [];
   const game = bracket(mode, picks, seeds[mode]);
-  const rounds = levels((battle?.groups.length ?? 1) * 10);
+  const rounds = levels(battle?.ids.length ?? 0);
   const round = game?.history.length ?? 0;
   const complete = game?.field.length === 1;
   const final = game?.field.length === 2;
@@ -329,8 +329,8 @@ export default function Poll() {
             <p className="intro">{ar.intro}</p>
             <div className="eyebrow">{ar.choose}</div>
             <section className="modes">
-              {battles.map(({ name, groups }, i) => {
-                const size = groups.length * 10;
+              {battles.map(({ name, ids }, i) => {
+                const size = ids.length;
                 const count = ballots[i].length;
                 return (
                   <a

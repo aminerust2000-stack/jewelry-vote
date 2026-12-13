@@ -1,16 +1,25 @@
-export const categories = [
-  { name: "Earrings", ids: [0, 1, 8, 9, 16, 17, 18, 19, 20, 21] },
-  { name: "Necklaces", ids: [2, 3, 10, 11, 22, 23, 24, 25, 26, 27] },
-  { name: "Rings", ids: [4, 5, 12, 13, 28, 29, 30, 31, 32, 33] },
-  { name: "Bracelets", ids: [6, 7, 14, 15, 34, 35, 36, 37, 38, 39] },
-  // Skip duplicate Amazona entry (48) so every piece stays unique.
-  { name: "Wristwear", ids: [40, 41, 42, 43, 44, 45, 46, 47, 49] },
-];
+// Skip anklets and the Amazona bangle duplicate so every piece stays unique.
+const earrings = [0, 1, 8, 9, 16, 17, 18, 19, 20, 21];
+const necklaces = [2, 3, 10, 11, 22, 23, 24, 25, 26, 27];
+const rings = [4, 5, 12, 13, 28, 29, 30, 31, 32, 33];
+const bracelets = [6, 7, 14, 15, 34, 35, 36, 37, 38, 39, 49];
+const bangles = [40, 41, 42, 43, 44, 45, 46, 47];
 
+function mix(n: number) {
+  return [
+    ...earrings.slice(0, n),
+    ...necklaces.slice(0, n),
+    ...rings.slice(0, n),
+    ...bracelets.slice(0, n),
+    ...bangles.slice(0, n),
+  ];
+}
+
+// Each battle mixes jewelry types so Fast isn't only one category.
 export const battles = [
-  { name: "Quick", groups: [0, 1] },
-  { name: "Classic", groups: [2, 3, 0, 1] },
-  { name: "Ultimate", groups: [1, 0, 4, 2, 3] },
+  { name: "Quick", ids: mix(4) },
+  { name: "Classic", ids: mix(8) },
+  { name: "Ultimate", ids: mix(11).slice(0, 49) },
 ];
 
 // Keep about two thirds each round so bigger battles get more levels.
@@ -39,7 +48,7 @@ export function bracket(mode: number, picks: number[], seed: number) {
     !Number.isInteger(seed)
   )
     return null;
-  let field = battle.groups.flatMap((i) => categories[i].ids);
+  let field = [...battle.ids];
   if (picks.length > 120) return null;
   for (let i = field.length - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
