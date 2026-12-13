@@ -1,6 +1,6 @@
 # Mainpunkt jewelry vote
 
-Choose a battle of 20, 40 or 60 pieces from [Mainpunkt's women's catalog](https://www.mainpunkt.com/kollektion/). Select half the field (rounded up for odd counts), then lock in the round. Each survivor earns a vote. Repeat until only one remains. The photos and product details are a curated snapshot from Mainpunkt, not a live inventory feed. Product links are in `lib/pieces.json`. Confirm rights to the photos before public distribution.
+Arabic mobile game for choosing a battle of 20, 40 or 60 pieces from [Mainpunkt's women's catalog](https://www.mainpunkt.com/kollektion/). Select half the field (rounded up for odd counts), then lock in the round. Each survivor earns a vote. Repeat until only one remains. The photos and product details are a curated snapshot from Mainpunkt, not a live inventory feed. Product links are in `lib/pieces.json`. Confirm rights to the photos before public distribution. Interface sounds in `public/sfx/` are CC0 from [SFX Kit](https://github.com/wyzowl/sfx-kit).
 
 Use Node 22, `npm ci`, then `npm run dev`. Run `npm run lint` and `npm run build` for checks.
 
