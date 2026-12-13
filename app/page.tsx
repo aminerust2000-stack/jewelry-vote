@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import confetti from "canvas-confetti";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Loot } from "./loot";
 import Image from "next/image";
 import {
@@ -27,9 +26,23 @@ const tabs = ["Battles", "Leaderboard", "Saved"] as const;
 const icons = [Swords, Trophy, Bookmark];
 const ids = pieces.map((_, i) => i);
 
+function subscribeRoute(update: () => void) {
+  window.addEventListener("hashchange", update);
+  return () => window.removeEventListener("hashchange", update);
+}
+
 export default function Poll() {
-  const [tab, setTab] = useState<(typeof tabs)[number]>("Battles");
-  const [mode, choose] = useState(-1);
+  // Native links remember taps made before React has loaded.
+  const route = useSyncExternalStore(
+    subscribeRoute,
+    () => location.hash,
+    () => "",
+  );
+  const tab = tabs.find((name) => route === `#${name}`) ?? "Battles";
+  const mode = battles.findIndex(({ name }) => route === `#${name}`);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route]);
   const { saved, ballots, pending, seeds, drafts } = usePlayer();
   const [detail, show] = useState<number | null>(null);
 
@@ -90,12 +103,14 @@ export default function Poll() {
     if (!ready) return;
     change([...picks, ...selected]);
     if (final)
-      void confetti({
-        particleCount: 145,
-        spread: 110,
-        origin: { y: 0.64 },
-        disableForReducedMotion: true,
-      });
+      void import("canvas-confetti").then(({ default: confetti }) =>
+        confetti({
+          particleCount: 145,
+          spread: 110,
+          origin: { y: 0.64 },
+          disableForReducedMotion: true,
+        }),
+      );
   }
   function bookmark(i: number) {
     const active = saved.includes(i);
@@ -170,27 +185,30 @@ export default function Poll() {
           {tabs.map((name, i) => {
             const Icon = icons[i];
             return (
-              <Button
-                variant="ghost"
+              <a
+                href={`#${name}`}
                 key={name}
                 className={`tab t${i}`}
-                aria-pressed={tab === name}
-
+                aria-current={tab === name ? "page" : undefined}
                 onClick={() => {
-                  if (name === "Battles") choose(-1);
-                  setTab(name);
                   if (name === "Leaderboard") reload((n) => n + 1);
                 }}
               >
                 <Icon />
                 {name}
                 {i === 2 && <b>{saved.length}</b>}
-              </Button>
+              </a>
             );
           })}
         </div>
       </header>
 
+      {!route &&
+        [...battles.map((b) => b.name), "Saved", "Leaderboard"].map((name) => (
+          <div className="opening" id={name} key={name} role="status">
+            Opening {name}… <a href={`?retry=1#${name}`}>Reload</a>
+          </div>
+        ))}
       <main className={tab === "Battles" && battle ? "playing" : ""}>
         {error && (
           <div role="alert">
@@ -225,8 +243,7 @@ export default function Poll() {
             <Button
               className="vote back"
               onClick={() => {
-                choose(-1);
-                setTab("Battles");
+                location.hash = "Battles";
               }}
             >
               Back to battles <ArrowRight />
@@ -246,11 +263,7 @@ export default function Poll() {
                 const size = groups.length * 10,
                   count = ballots[i].length;
                 return (
-                  <button
-                    key={name}
-                    className={`mode tier${i}`}
-                    onClick={() => choose(i)}
-                  >
+                  <a key={name} className={`mode tier${i}`} href={`#${name}`}>
                     <Loot tier={i} />
                     <span className="description">
                       <strong>{name}</strong>
@@ -267,7 +280,7 @@ export default function Poll() {
                           ? "Resume"
                           : "Play"}
                     </span>
-                  </button>
+                  </a>
                 );
               })}
             </section>
@@ -275,7 +288,12 @@ export default function Poll() {
         ) : (
           <>
             <div className="controls">
-              <Button variant="ghost" onClick={() => choose(-1)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  location.hash = "Battles";
+                }}
+              >
                 <ArrowLeft />
                 Battles
               </Button>
@@ -319,7 +337,12 @@ export default function Poll() {
                   <Button className="vote" onClick={() => change([], true)}>
                     Play again
                   </Button>
-                  <Button variant="ghost" onClick={() => setTab("Leaderboard")}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      location.hash = "Leaderboard";
+                    }}
+                  >
                     Leaderboard <ArrowRight />
                   </Button>
                 </div>

@@ -25,12 +25,16 @@ function subscribe(fn: () => void) {
     subscribers.delete(fn);
   };
 }
+// The draw is cosmetic. Only the ballot ID needs secure randomness.
+function seed() {
+  return Math.floor(Math.random() * 2 ** 32);
+}
 function snapshot() {
   if (current) return current;
   const fresh = {
     ...empty,
-    key: crypto.randomUUID(),
-    seeds: Array.from(crypto.getRandomValues(new Uint32Array(3))),
+    key: globalThis.crypto?.randomUUID?.() ?? "",
+    seeds: empty.seeds.map(seed),
   };
   try {
     const value = JSON.parse(localStorage.getItem("jewelry-player") ?? "null");
@@ -92,7 +96,7 @@ export function record(
   const drafts = player.drafts.slice();
   drafts[mode] = selection;
   const seeds = player.seeds.slice();
-  if (shuffle) seeds[mode] = crypto.getRandomValues(new Uint32Array(1))[0];
+  if (shuffle) seeds[mode] = seed();
   update({
     ...player,
     ballots,
@@ -111,6 +115,12 @@ export function sync() {
 }
 async function flush() {
   while (snapshot().pending.length) {
+    if (!snapshot().key) {
+      const response = await fetch("/api/player", { cache: "no-store" });
+      if (!response.ok) throw new Error("Player ID unavailable");
+      const key = await response.text();
+      update({ ...snapshot(), key });
+    }
     const {
       key,
       seeds,

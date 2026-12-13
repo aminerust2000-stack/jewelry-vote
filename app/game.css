@@ -80,6 +80,27 @@ header {
   color: #c494ff;
   stroke-width: 2;
 }
+.opening {
+  display: none;
+}
+.opening:target {
+  display: block;
+  text-align: center;
+  padding: 28px;
+  font-weight: 700;
+}
+.opening a {
+  margin-left: 12px;
+  text-decoration: underline;
+}
+.opening:target ~ main {
+  display: none;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+}
 .tab,
 .controls button,
 .actions button {
@@ -116,7 +137,7 @@ header {
   padding: 1px 6px;
   font-size: 12px;
 }
-.tab[aria-pressed="true"],
+.tab[aria-current],
 .tab:hover,
 .controls button:hover,
 .actions button:hover,
@@ -124,7 +145,7 @@ header {
   color: white;
   background: #9d6df333;
 }
-.tab[aria-pressed="true"] {
+.tab[aria-current] {
   color: #e1c6ff;
   border-color: #bd8bff55;
 }
