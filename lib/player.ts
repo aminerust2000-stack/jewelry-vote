@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { MODE_COUNT, bracket, pack } from "./battles";
+import { applyProgress } from "./progress-client";
+import type { ProgressSnapshot } from "./progress-shared";
+
 
 type Player = {
   key: string;
@@ -191,9 +194,16 @@ async function flush() {
       keepalive: true,
     });
     if (!res.ok) throw new Error("Vote not synced");
+    if (res.status === 200) {
+      const body = (await res.json().catch(() => null)) as {
+        progress?: ProgressSnapshot;
+      } | null;
+      if (body?.progress) applyProgress(body.progress);
+    }
     const latest = snapshot();
     if (latest.ballots[mode] === ballots[mode]) {
       update({ ...latest, pending: latest.pending.filter((i) => i !== mode) });
     }
   }
 }
+

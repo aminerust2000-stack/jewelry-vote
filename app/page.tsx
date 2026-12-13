@@ -41,8 +41,12 @@ import {
   unpack,
 } from "@/lib/battles";
 import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
+import { refreshProgress } from "@/lib/progress-client";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
+import { ProgressChip } from "@/components/progress-chip";
+import { RewardBanner } from "@/components/reward-banner";
+import { RaffleOptIn } from "@/components/raffle-optin";
 
 const tabs = [
   { id: "Battles", label: ar.battles, Icon: Swords },
@@ -70,7 +74,8 @@ export default function Poll() {
   const sizeIndex = "size" in parsed ? parsed.size : undefined;
   const styleIndex = "style" in parsed ? parsed.style : undefined;
   const mode = "mode" in parsed ? parsed.mode : undefined;
-  const { saved, ballots, pending, seeds, drafts } = usePlayer();
+  const { key: playerKey, saved, ballots, pending, seeds, drafts } =
+    usePlayer();
   const [shared, setShared] = useState(false);
   const [detail, show] = useState<number | null>(null);
   const [burst, setBurst] = useState(false);
@@ -105,6 +110,8 @@ export default function Poll() {
     async function load() {
       try {
         await sync();
+        const key = playerKey || undefined;
+        if (key) await refreshProgress(key);
         if (tab === "Leaderboard") {
           const res = await fetch("/api/votes", { cache: "no-store" });
           if (!res.ok) throw Error();
@@ -122,7 +129,7 @@ export default function Poll() {
       active = false;
       window.removeEventListener("online", load);
     };
-  }, [tab, refresh]);
+  }, [tab, refresh, playerKey]);
 
   function go(hash: string) {
     play("whoosh");
@@ -297,6 +304,7 @@ export default function Poll() {
             </svg>
             MAINPUNKT
           </a>
+          <ProgressChip />
           <nav className="nav" aria-label="القائمة">
             {tabs.map(({ id, label, Icon }, i) => (
               <a
@@ -574,6 +582,7 @@ export default function Poll() {
                   />
                   <h2>{pieceLabel(pieces[winner].name)}</h2>
                 </button>
+                <RewardBanner active={complete} />
                 <div className="actions">
                   <Button
                     className="vote"
@@ -588,6 +597,7 @@ export default function Poll() {
                     {ar.leaderboard} <ArrowLeft />
                   </Button>
                 </div>
+                <RaffleOptIn playerKey={playerKey} eligible={complete} />
                 <div className="eyebrow">{ar.finalists}</div>
                 {list(game.history[round - 2])}
               </section>

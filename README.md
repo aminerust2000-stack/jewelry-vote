@@ -6,4 +6,8 @@ Use Node 22, `npm ci`, then `npm run dev`. Run `npm run lint` and `npm run build
 
 One editable ballot per browser and battle size counts toward the shared leaderboard. Play again resets that ballot; undo reopens the previous round. A random browser key, progress, unsynced picks and bookmarks use local storage or in-tab memory if blocked. Clearing storage or using a different browser allows a new ballot. This is a casual game, not a verified election. Previous game formats remain separate from the new rankings.
 
+**Progression:** finishing a game awards points (more for Classic/Ultimate), levels, and achievements. Lifetime progress is stored in Postgres so play-again does not erase it.
+
+**Raffle:** after the first completed game, a quiet opt-in on the results screen accepts email and/or phone. Raffle weight equals the player’s points. The private admin app can list entrants and run a weighted draw.
+
 Development uses PGlite in `.pglite/` by default. Hosting provisions Postgres via `migrations/`; the build applies migrations when `DATABASE_URL` is present. Without Postgres, local production-mode runs use memory only. Product array order identifies each ballot choice; don't reorder after collecting votes.

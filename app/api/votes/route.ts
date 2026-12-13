@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { bracket } from "@/lib/battles";
+import { maybeAwardCompletion } from "@/lib/progress";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 export async function GET() {
@@ -29,10 +30,30 @@ export async function POST(req: Request) {
     !bracket(mode, picks, seed)
   )
     return new Response(null, { status: 400 });
+
+  const [existing] = await sql<{ picks: number[] }>(
+    `select picks from knockout_votes where player = $1 and mode = $2`,
+    [player, mode],
+  );
+
   await sql(
     `insert into knockout_votes(player,mode,picks) values ($1,$2,$3::int[])
     on conflict(player,mode) do update set picks=excluded.picks`,
     [player, mode, picks],
   );
+
+  const progress = await maybeAwardCompletion(
+    player,
+    mode,
+    picks,
+    seed,
+    existing?.picks ?? null,
+  );
+  if (progress?.awarded) {
+    return Response.json(
+      { progress },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   return new Response(null, { status: 204 });
 }
