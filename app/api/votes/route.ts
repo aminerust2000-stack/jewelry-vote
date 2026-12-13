@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { bracket } from "@/lib/battles";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 export async function GET() {
   const totals = await sql(`select pick, count(*)::int as count
@@ -17,6 +18,9 @@ export async function POST(req: Request) {
     req.headers.get("content-type") !== "application/json"
   )
     return new Response(null, { status: 403 });
+  if (!rateLimit(clientKey(req, "vote"), 60, 60_000)) {
+    return new Response(null, { status: 429 });
+  }
   const { player, mode, picks, seed } =
     (await req.json().catch(() => null)) ?? {};
   if (

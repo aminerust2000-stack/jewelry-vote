@@ -1,76 +1,24 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "@/lib/db";
 import { MODE_COUNT, unpack, sizes, styles } from "@/lib/battles";
 import pieces from "@/lib/pieces.json";
 
-const COOKIE = "jv_admin";
-const DAY_MS = 24 * 60 * 60 * 1000;
+const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 
-function password() {
-  return process.env.ADMIN_PASSWORD?.trim() || "admin";
+export function adminPassword() {
+  return process.env.ADMIN_PASSWORD?.trim() ?? "";
 }
 
-export function adminConfigured() {
-  return (process.env.ADMIN_PASSWORD?.trim() ?? "") !== "";
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(left, right);
-}
-
-export function checkPassword(value: string) {
-  return safeEqual(value, password());
-}
-
-export async function createSession() {
-  const token = randomBytes(32).toString("hex");
-  const expires = new Date(Date.now() + 7 * DAY_MS);
-  await sql(
-    `insert into admin_sessions(token_hash, expires_at) values ($1, $2)`,
-    [hashToken(token), expires.toISOString()],
-  );
-  return { token, expires };
-}
-
-export async function destroySession(token: string | undefined) {
-  if (!token) return;
-  await sql(`delete from admin_sessions where token_hash = $1`, [
-    hashToken(token),
-  ]);
-}
-
-export function readAdminToken(req: Request) {
-  const cookie = req.headers.get("cookie") ?? "";
-  const match = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
-  return match?.[1];
-}
-
-export async function readSession(req: Request) {
-  const value = readAdminToken(req);
-  if (!value) return false;
-  const rows = await sql<{ token_hash: string }>(
-    `select token_hash from admin_sessions
-     where token_hash = $1 and expires_at > now()`,
-    [hashToken(value)],
-  );
-  return rows.length > 0;
-}
-
-export function sessionCookie(token: string, expires: Date) {
-  const secure = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
-  return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Expires=${expires.toUTCString()}${secure ? "; Secure" : ""}`;
-}
-
-export function clearSessionCookie() {
-  const secure = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
-  return `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure ? "; Secure" : ""}`;
+/** Bearer ADMIN_PASSWORD for the private admin site. No default password. */
+export function authorizeAdmin(req: Request) {
+  const expected = adminPassword();
+  if (!expected) {
+    // Local/dev without a secret: allow so the private admin can use mocks.
+    // Published game never accepts admin calls without ADMIN_PASSWORD.
+    return !published;
+  }
+  const header = req.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  return Boolean(match && match[1] === expected);
 }
 
 export async function loadAnalytics() {
@@ -124,7 +72,6 @@ export async function loadAnalytics() {
   });
 
   return {
-    sample: !adminConfigured(),
     catalog: pieces.length,
     modeSlots: MODE_COUNT,
     players: players?.count ?? 0,
@@ -133,7 +80,9 @@ export async function loadAnalytics() {
     top: top.map((row) => ({
       id: row.pick,
       name: pieces[row.pick]?.name ?? `#${row.pick}`,
-      image: pieces[row.pick]?.image ?? "",
+      image: pieces[row.pick]?.image
+        ? `https://jewelry-vote.apps.grok.bot${pieces[row.pick].image}`
+        : "",
       votes: row.count,
     })),
     modes: modes.slice(0, 40),
