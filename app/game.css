@@ -62,29 +62,39 @@ header {
   align-items: center;
 }
 .bar {
-  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin: auto;
   max-width: 1460px;
-  height: 76px;
+  min-height: 76px;
   gap: 12px;
-  padding: 0 5%;
+  padding: 10px 5%;
 }
 .brand {
-  position: absolute;
-  inset-inline-start: 5%;
-  top: 50%;
-  transform: translateY(-50%);
+  position: relative;
+  flex: 0 0 auto;
   font-size: 18px;
   letter-spacing: 2.6px;
   font-weight: 900;
   gap: 10px;
   color: inherit;
   text-decoration: none;
-  z-index: 2;
+  white-space: nowrap;
+  z-index: 1;
 }
 .brand svg {
   color: #c494ff;
   stroke-width: 2;
+  flex-shrink: 0;
+}
+.nav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 .opening {
   display: none;
@@ -113,50 +123,41 @@ header {
   height: 42px;
   font-size: 15px;
   font-weight: 700;
-  gap: 10px;
+  gap: 8px;
   border-radius: 12px;
   color: var(--dim);
-  padding: 0 18px;
+  padding: 0 14px;
 }
 .tab svg,
 .controls svg,
 .actions svg,
 .save svg,
-.mute svg {
+.icon-btn svg {
   width: 19px !important;
   height: 19px !important;
+  flex-shrink: 0;
 }
-.t0 {
-  margin-inline-end: auto;
-}
-.t1 {
-  margin-inline-start: auto;
-}
-.t2 {
-  position: absolute;
-  inset-inline-end: 5%;
-  inset-inline-start: auto;
-  top: 50%;
-  transform: translateY(-50%);
+.tab:last-of-type {
   border: 1px solid var(--line);
   background: #ffffff08;
-  z-index: 2;
 }
-.mute {
-  position: absolute;
-  inset-inline-end: calc(5% + 96px);
-  inset-inline-start: auto;
-  top: 50%;
-  transform: translateY(-50%);
+.icon-btn {
   width: 42px;
   height: 42px;
   border-radius: 12px;
   color: var(--dim);
   padding: 0;
-  z-index: 2;
+  flex-shrink: 0;
 }
-.mute[aria-pressed="true"],
-.mute:hover {
+.icon-btn.share {
+  width: auto;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: #ffffff08;
+}
+.icon-btn[aria-pressed="true"],
+.icon-btn:hover {
   color: white;
   background: #9d6df333;
 }
@@ -590,39 +591,49 @@ h2 {
     font-size: 14px;
     letter-spacing: 1px;
   }
-  .tab {
-    padding: 0 12px;
+  .tab,
+  .icon-btn.share {
+    padding: 0 10px;
   }
 }
 @media (max-width: 740px) {
   .bar {
-    height: 103px;
-    align-items: end;
-    padding-bottom: 7px;
+    min-height: 56px;
+    align-items: center;
+    padding: 8px 3%;
     gap: 6px;
+    flex-wrap: nowrap;
   }
   .brand {
-    top: 14px;
-    transform: none;
-    inset-inline-start: 4%;
-    gap: 6px;
+    gap: 5px;
+    font-size: 12px;
+    letter-spacing: 0.6px;
   }
   .brand svg {
-    width: 27px;
+    width: 22px;
+    height: 23px;
   }
-  .t2,
-  .mute {
-    top: 10px;
-    transform: none;
-    inset-inline-end: 4%;
+  .nav {
+    gap: 3px;
   }
-  .mute {
-    inset-inline-end: calc(4% + 86px);
+  .tab,
+  .icon-btn {
+    font-size: 12px;
+    height: 34px;
+    gap: 4px;
+    padding: 0 8px;
   }
-  .tab {
-    font-size: 14px;
-    height: 36px;
-    gap: 7px;
+  .icon-btn {
+    width: 34px;
+    padding: 0;
+  }
+  .icon-btn.share {
+    width: 34px;
+    padding: 0;
+  }
+  .icon-btn.share .tab-label,
+  .tab-label {
+    display: none;
   }
   main {
     padding-top: 24px;

@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Volume2,
   VolumeX,
+  Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
@@ -48,6 +49,7 @@ export default function Poll() {
   const tab = tabs.find(({ id }) => route === `#${id}`)?.id ?? "Battles";
   const mode = battles.findIndex(({ name }) => route === `#${name}`);
   const { saved, ballots, pending, seeds, drafts } = usePlayer();
+  const [shared, setShared] = useState(false);
   const [detail, show] = useState<number | null>(null);
   const [burst, setBurst] = useState(false);
   const [error, failed] = useState(false);
@@ -97,6 +99,31 @@ export default function Poll() {
   function go(hash: string) {
     play("whoosh");
     location.hash = hash;
+  }
+  async function shareGame() {
+    const url = `${location.origin}${location.pathname}`;
+    const payload = {
+      title: "MAINPUNKT · معركة الجواهر",
+      text: ar.shareText,
+      url,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(payload);
+        play("tap");
+        return;
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      play("select");
+      setShared(true);
+      window.setTimeout(() => setShared(false), 1600);
+    } catch {
+      /* clipboard blocked in this browser */
+    }
   }
   function change(next: number[], shuffle = false, selection: number[] = []) {
     record(mode, next, shuffle, selection);
@@ -213,35 +240,46 @@ export default function Poll() {
             </svg>
             MAINPUNKT
           </a>
-          {tabs.map(({ id, label, Icon }, i) => (
-            <a
-              href={`#${id}`}
-              key={id}
-              className={`tab t${i}`}
-              aria-current={tab === id ? "page" : undefined}
+          <nav className="nav" aria-label="القائمة">
+            {tabs.map(({ id, label, Icon }, i) => (
+              <a
+                href={`#${id}`}
+                key={id}
+                className="tab"
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => {
+                  play("tap");
+                  if (id === "Leaderboard") reload((n) => n + 1);
+                }}
+              >
+                <Icon />
+                <span className="tab-label">{label}</span>
+                {i === 2 && <b>{saved.length}</b>}
+              </a>
+            ))}
+            <Button
+              variant="ghost"
+              className="icon-btn"
+              aria-pressed={muted}
+              aria-label={muted ? ar.unmute : ar.mute}
               onClick={() => {
-                play("tap");
-                if (id === "Leaderboard") reload((n) => n + 1);
+                const next = !isMuted();
+                setMuted(next);
+                if (!next) play("tap");
               }}
             >
-              <Icon />
-              {label}
-              {i === 2 && <b>{saved.length}</b>}
-            </a>
-          ))}
-          <Button
-            variant="ghost"
-            className="mute"
-            aria-pressed={muted}
-            aria-label={muted ? ar.unmute : ar.mute}
-            onClick={() => {
-              const next = !isMuted();
-              setMuted(next);
-              if (!next) play("tap");
-            }}
-          >
-            {muted ? <VolumeX /> : <Volume2 />}
-          </Button>
+              {muted ? <VolumeX /> : <Volume2 />}
+            </Button>
+            <Button
+              variant="ghost"
+              className="icon-btn share"
+              aria-label={ar.share}
+              onClick={() => void shareGame()}
+            >
+              <Share2 />
+              <span className="tab-label">{shared ? ar.shared : ar.share}</span>
+            </Button>
+          </nav>
         </div>
       </header>
 

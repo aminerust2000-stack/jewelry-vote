@@ -50,6 +50,9 @@ export const ar = {
   mainpunkt: "عرض على ماينبونكت",
   mute: "كتم الصوت",
   unmute: "تشغيل الصوت",
+  share: "مشاركة",
+  shared: "تم النسخ",
+  shareText: "تعالي لعبي معركة الجواهر على ماينبونكت!",
   modes: ["سريعة", "كلاسيكية", "كبرى"] as const,
   material: {
     gold: "مذهب",
