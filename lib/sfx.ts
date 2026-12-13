@@ -15,13 +15,22 @@ const bank = Object.fromEntries(
     name,
     new Howl({
       src: [src],
-      volume: name === "win" ? 0.55 : 0.42,
+      volume: name === "win" ? 0.5 : 0.38,
       preload: true,
     }),
   ]),
 ) as Record<Cue, Howl>;
 
+const vibe = new Howl({
+  src: ["/sfx/vibe.mp3"],
+  loop: true,
+  volume: 0.16,
+  preload: true,
+  html5: true,
+});
+
 let muted = false;
+let vibeOn = false;
 const listeners = new Set<() => void>();
 
 export function isMuted() {
@@ -35,6 +44,10 @@ export function subscribeMute(update: () => void) {
   };
 }
 
+function notify() {
+  listeners.forEach((fn) => fn());
+}
+
 export function setMuted(value: boolean) {
   muted = value;
   try {
@@ -42,7 +55,13 @@ export function setMuted(value: boolean) {
   } catch {
     /* session only */
   }
-  listeners.forEach((fn) => fn());
+  if (muted) {
+    vibe.pause();
+  } else if (vibeOn) {
+    if (!vibe.playing()) vibe.play();
+    vibe.fade(0, 0.16, 700);
+  }
+  notify();
 }
 
 let hydrated = false;
@@ -59,7 +78,21 @@ export function loadMute() {
 
 if (typeof window !== "undefined") loadMute();
 
+export function warmVibe() {
+  if (muted || vibeOn) return;
+  vibeOn = true;
+  const id = vibe.play();
+  vibe.once(
+    "play",
+    () => {
+      vibe.fade(0, 0.16, 1200);
+    },
+    id,
+  );
+}
+
 export function play(cue: Cue) {
+  warmVibe();
   if (muted) return;
   const sound = bank[cue];
   sound.stop();
