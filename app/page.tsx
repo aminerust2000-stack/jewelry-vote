@@ -83,7 +83,8 @@ export default function Poll() {
   const game =
     mode === undefined ? null : bracket(mode, picks, seeds[mode] ?? 0);
   const pool = mode === undefined ? [] : (fieldIds(mode) ?? []);
-  const rounds = levels(pool.length);
+  const battleSize = mode === undefined ? 0 : (unpack(mode)?.size ?? 0);
+  const rounds = levels(pool.length, battleSize);
   const round = game?.history.length ?? 0;
   const complete = game?.field.length === 1;
   const final = game?.field.length === 2;
@@ -466,8 +467,8 @@ export default function Poll() {
                       {ar.game} {g + 1}
                     </strong>
                     <span>
-                      {batch.length} {ar.pieces} <b>•</b> {levels(batch.length)}{" "}
-                      {ar.rounds}
+                      {batch.length} {ar.pieces} <b>•</b>{" "}
+                      {levels(batch.length, sizeIndex)} {ar.rounds}
                     </span>
                   </span>
                   <span className="launch">
@@ -486,27 +487,36 @@ export default function Poll() {
             <p className="intro">{ar.intro}</p>
             <div className="eyebrow">{ar.choose}</div>
             <section className="modes">
-              {battles.map(({ name, target }, i) => (
-                <a
-                  key={name}
-                  className={`mode tier${i} rise`}
-                  href={routeFor(i)}
-                  onClick={() => play("whoosh")}
-                >
-                  <Loot tier={i} />
-                  <span className="description">
-                    <strong>{ar.modes[i]}</strong>
-                    <span>
-                      {target} {ar.pieces} <b>•</b> {styles.length}{" "}
-                      {ar.styleCount}
+              {battles.map(({ name, target }, i) => {
+                const gameCount = styles.reduce(
+                  (n, _, style) => n + gamesFor(i, style).length,
+                  0,
+                );
+                return (
+                  <a
+                    key={name}
+                    className={`mode tier${i} rise`}
+                    href={routeFor(i)}
+                    onClick={() => play("whoosh")}
+                  >
+                    <Loot tier={i} />
+                    <span className="description">
+                      <strong>{ar.modes[i]}</strong>
+                      <span>
+                        {target} {ar.pieces} <b>•</b> {levels(target, i)}{" "}
+                        {ar.rounds}
+                      </span>
+                      <span>
+                        {gameCount} {ar.games}
+                      </span>
                     </span>
-                  </span>
-                  <span className="launch">
-                    <Play fill="currentColor" size={17} />
-                    {sizeProgress(i) ? ar.resume : ar.play}
-                  </span>
-                </a>
-              ))}
+                    <span className="launch">
+                      <Play fill="currentColor" size={17} />
+                      {sizeProgress(i) ? ar.resume : ar.play}
+                    </span>
+                  </a>
+                );
+              })}
             </section>
           </>
         ) : (

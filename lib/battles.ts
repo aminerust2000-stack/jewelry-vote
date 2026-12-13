@@ -97,10 +97,12 @@ const allUnique = [
   654, 655, 656, 657, 658, 659, 660, 661, 662,
 ];
 
+// Every numbered game shows 20 products (same as before Game 1…N).
+// Size only changes how many you keep each round → more rounds on bigger sizes.
 export const sizes = [
-  { name: "Quick", target: 20 },
-  { name: "Classic", target: 40 },
-  { name: "Ultimate", target: 50 },
+  { name: "Quick", target: 20, keep: 2 / 3 },
+  { name: "Classic", target: 20, keep: 3 / 4 },
+  { name: "Ultimate", target: 20, keep: 5 / 6 },
 ] as const;
 
 export const styles = [
@@ -112,7 +114,7 @@ export const styles = [
 ] as const;
 
 /** Max non-overlapping games for the largest style/size combo. */
-export const MAX_GAMES = 40;
+export const MAX_GAMES = 50;
 export const MODE_COUNT = sizes.length * styles.length * MAX_GAMES;
 
 /** @deprecated alias — size cards still use battles[].name for hashes */
@@ -199,17 +201,17 @@ export function parseRoute(hash: string) {
   return { tab: "Battles" as const };
 }
 
-// Keep about two thirds each round so bigger battles get more levels.
-export function survivors(count: number) {
+export function survivors(count: number, size = 0) {
   if (count <= 1) return 1;
-  return Math.max(1, Math.min(count - 1, Math.ceil((count * 2) / 3)));
+  const keep = sizes[size]?.keep ?? 2 / 3;
+  return Math.max(1, Math.min(count - 1, Math.ceil(count * keep)));
 }
 
-export function levels(size: number) {
-  let remaining = size;
+export function levels(count: number, size = 0) {
+  let remaining = count;
   let rounds = 0;
   while (remaining > 1) {
-    remaining = survivors(remaining);
+    remaining = survivors(remaining, size);
     rounds += 1;
   }
   return rounds;
@@ -217,8 +219,10 @@ export function levels(size: number) {
 
 // Only complete rounds count. The player chooses every survivor.
 export function bracket(mode: number, picks: number[], seed: number) {
+  const parts = unpack(mode);
   const ids = fieldIds(mode);
-  if (!ids || !Array.isArray(picks) || !Number.isInteger(seed)) return null;
+  if (!parts || !ids || !Array.isArray(picks) || !Number.isInteger(seed))
+    return null;
   let field = [...ids];
   if (picks.length > 120) return null;
   for (let i = field.length - 1; i > 0; i--) {
@@ -230,7 +234,7 @@ export function bracket(mode: number, picks: number[], seed: number) {
   let offset = 0;
   while (offset < picks.length) {
     if (field.length === 1) return null;
-    const quota = survivors(field.length);
+    const quota = survivors(field.length, parts.size);
     const next = picks.slice(offset, offset + quota);
     if (new Set(next).size !== quota || !next.every((id) => field.includes(id)))
       return null;
@@ -238,5 +242,9 @@ export function bracket(mode: number, picks: number[], seed: number) {
     offset += quota;
     field = next;
   }
-  return { field, history, quota: survivors(field.length) };
+  return {
+    field,
+    history,
+    quota: survivors(field.length, parts.size),
+  };
 }
