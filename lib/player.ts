@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { bracket } from "./battles";
+import { MODE_COUNT, bracket, pack } from "./battles";
 
 type Player = {
   key: string;
@@ -11,10 +11,10 @@ type Player = {
 };
 const empty: Player = {
   key: "",
-  seeds: [0, 0, 0],
+  seeds: Array.from({ length: MODE_COUNT }, () => 0),
   saved: [],
-  ballots: [[], [], []],
-  drafts: [[], [], []],
+  ballots: Array.from({ length: MODE_COUNT }, () => []),
+  drafts: Array.from({ length: MODE_COUNT }, () => []),
   pending: [],
 };
 let current: Player | undefined;
@@ -29,25 +29,54 @@ function subscribe(fn: () => void) {
 function seed() {
   return Math.floor(Math.random() * 2 ** 32);
 }
+function blank(): Player {
+  return {
+    key: globalThis.crypto?.randomUUID?.() ?? "",
+    saved: [],
+    pending: [],
+    seeds: Array.from({ length: MODE_COUNT }, () => seed()),
+    ballots: Array.from({ length: MODE_COUNT }, () => [] as number[]),
+    drafts: Array.from({ length: MODE_COUNT }, () => [] as number[]),
+  };
+}
+function migrate(value: Player): Player | null {
+  if (
+    value.ballots?.length === MODE_COUNT &&
+    value.drafts?.length === MODE_COUNT &&
+    value.seeds?.length === MODE_COUNT &&
+    value.ballots.every((p, i) => bracket(i, p, value.seeds[i]))
+  ) {
+    return value;
+  }
+  // Old 3-mode saves were mix-only battles.
+  if (
+    value.ballots?.length === 3 &&
+    value.drafts?.length === 3 &&
+    value.seeds?.length === 3
+  ) {
+    const next = blank();
+    next.key = typeof value.key === "string" ? value.key : next.key;
+    next.saved = Array.isArray(value.saved) ? value.saved : [];
+    for (let size = 0; size < 3; size++) {
+      const mode = pack(size, 0);
+      next.ballots[mode] = value.ballots[size];
+      next.drafts[mode] = value.drafts[size];
+      next.seeds[mode] = value.seeds[size];
+    }
+    next.pending = (value.pending ?? [])
+      .filter((i) => Number.isInteger(i) && i >= 0 && i < 3)
+      .map((i) => pack(i, 0));
+    if (next.ballots.every((p, i) => bracket(i, p, next.seeds[i]))) return next;
+  }
+  return null;
+}
 function snapshot() {
   if (current) return current;
-  const fresh = {
-    ...empty,
-    key: globalThis.crypto?.randomUUID?.() ?? "",
-    seeds: empty.seeds.map(seed),
-  };
+  const fresh = blank();
   try {
     const value = JSON.parse(localStorage.getItem("jewelry-player") ?? "null");
-    if (
-      value?.ballots?.length === 3 &&
-      value.drafts?.length === 3 &&
-      value.seeds?.length === 3 &&
-      value.ballots.every((p: number[], i: number) =>
-        bracket(i, p, value.seeds[i]),
-      )
-    ) {
-      return (current = value as Player);
-    }
+    const migrated = value ? migrate(value as Player) : null;
+    if (migrated) return (current = migrated);
     fresh.saved =
       value?.saved ??
       (localStorage.getItem("mainpunkt-saved") || "")

@@ -18,11 +18,27 @@ import {
   Volume2,
   VolumeX,
   Share2,
+  Sparkles,
+  Flower2,
+  Link2,
+  Circle,
+  Watch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import pieces from "@/lib/pieces.json";
-import { battles, bracket, levels } from "@/lib/battles";
+import {
+  battles,
+  bracket,
+  fieldIds,
+  levels,
+  pack,
+  parseRoute,
+  routeFor,
+  sizes,
+  styles,
+  unpack,
+} from "@/lib/battles";
 import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
@@ -32,6 +48,8 @@ const tabs = [
   { id: "Leaderboard", label: ar.leaderboard, Icon: Trophy },
   { id: "Saved", label: ar.saved, Icon: Bookmark },
 ] as const;
+
+const styleIcons = [Sparkles, Flower2, Link2, Circle, Watch] as const;
 
 const ids = pieces.map((_, i) => i);
 
@@ -46,8 +64,10 @@ export default function Poll() {
     () => location.hash,
     () => "",
   );
-  const tab = tabs.find(({ id }) => route === `#${id}`)?.id ?? "Battles";
-  const mode = battles.findIndex(({ name }) => route === `#${name}`);
+  const parsed = parseRoute(route);
+  const tab = "tab" in parsed && parsed.tab ? parsed.tab : "Battles";
+  const sizeIndex = "size" in parsed ? parsed.size : undefined;
+  const mode = "mode" in parsed ? parsed.mode : undefined;
   const { saved, ballots, pending, seeds, drafts } = usePlayer();
   const [shared, setShared] = useState(false);
   const [detail, show] = useState<number | null>(null);
@@ -57,17 +77,20 @@ export default function Poll() {
   const [refresh, reload] = useState(0);
   const muted = useSyncExternalStore(subscribeMute, isMuted, () => false);
 
-  const battle = battles[mode];
-  const picks = ballots[mode] ?? [];
-  const game = bracket(mode, picks, seeds[mode]);
-  const rounds = levels(battle?.ids.length ?? 0);
+  const picks = mode === undefined ? [] : (ballots[mode] ?? []);
+  const game =
+    mode === undefined ? null : bracket(mode, picks, seeds[mode] ?? 0);
+  const pool = mode === undefined ? [] : (fieldIds(mode) ?? []);
+  const rounds = levels(pool.length);
   const round = game?.history.length ?? 0;
   const complete = game?.field.length === 1;
   const final = game?.field.length === 2;
   const winner = picks[picks.length - 1];
-  const selected = drafts[mode] ?? [];
+  const selected = mode === undefined ? [] : (drafts[mode] ?? []);
   const ready = selected.length === game?.quota;
   const score = (i: number) => scores?.find((t) => t.pick === i)?.count ?? 0;
+  const pickingStyle = sizeIndex !== undefined && mode === undefined;
+  const playing = mode !== undefined && !!game;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -98,7 +121,24 @@ export default function Poll() {
 
   function go(hash: string) {
     play("whoosh");
-    location.hash = hash;
+    const id = hash.replace(/^#/, "");
+    window.history.pushState(null, "", `#${id}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+  function sizeProgress(size: number) {
+    return styles.some((_, style) => {
+      const id = pack(size, style);
+      return (ballots[id]?.length ?? 0) > 0 || (drafts[id]?.length ?? 0) > 0;
+    });
+  }
+  function styleStatus(size: number, style: number) {
+    const id = pack(size, style);
+    const done =
+      bracket(id, ballots[id] ?? [], seeds[id] ?? 0)?.field.length === 1;
+    const count = ballots[id]?.length ?? 0;
+    if (done) return ar.results;
+    if (count || (drafts[id]?.length ?? 0)) return ar.resume;
+    return ar.play;
   }
   async function shareGame() {
     const url = `${location.origin}${location.pathname}`;
@@ -126,11 +166,13 @@ export default function Poll() {
     }
   }
   function change(next: number[], shuffle = false, selection: number[] = []) {
+    if (mode === undefined) return;
     record(mode, next, shuffle, selection);
     reload((n) => n + 1);
     window.scrollTo(0, 0);
   }
   function vote(id: number) {
+    if (mode === undefined) return;
     if (selected.includes(id)) {
       play("tap");
       draft(
@@ -143,7 +185,7 @@ export default function Poll() {
     }
   }
   function advance() {
-    if (!ready) return;
+    if (!ready || mode === undefined) return;
     play(final ? "win" : "lock");
     change([...picks, ...selected]);
     if (final) {
@@ -284,13 +326,20 @@ export default function Poll() {
       </header>
 
       {!route &&
-        [...battles.map((b) => b.name), "Saved", "Leaderboard"].map((name) => (
+        [
+          ...sizes.flatMap((b) => [
+            b.name,
+            ...styles.map((s) => `${b.name}-${s.name}`),
+          ]),
+          "Saved",
+          "Leaderboard",
+        ].map((name) => (
           <div className="opening" id={name} key={name} role="status">
             {ar.opening} {name}… <a href={`?retry=1#${name}`}>{ar.reload}</a>
           </div>
         ))}
 
-      <main className={tab === "Battles" && battle ? "playing" : ""}>
+      <main className={tab === "Battles" && playing ? "playing" : ""}>
         {error && (
           <div role="alert">
             {pending.length ? ar.syncLocal : ar.syncFail}{" "}
@@ -321,7 +370,51 @@ export default function Poll() {
               {ar.backBattles} <ArrowLeft />
             </Button>
           </>
-        ) : !battle || !game ? (
+        ) : pickingStyle && sizeIndex !== undefined ? (
+          <>
+            <div className="controls">
+              <Button variant="ghost" onClick={() => go("Battles")}>
+                <ArrowRight />
+                {ar.backSize}
+              </Button>
+              <strong>{ar.modes[sizeIndex]}</strong>
+              <span />
+            </div>
+            <h1 className="logo">
+              {ar.jewel} <em>{ar.modes[sizeIndex]}</em>
+            </h1>
+            <p className="intro">{ar.styleHelp}</p>
+            <div className="eyebrow">{ar.chooseStyle}</div>
+            <section className="styles">
+              {styles.map((style, styleIndex) => {
+                const id = pack(sizeIndex, styleIndex);
+                const poolSize = fieldIds(id)?.length ?? 0;
+                const Icon = styleIcons[styleIndex];
+                return (
+                  <a
+                    key={style.name}
+                    className={`mode style tier${sizeIndex} rise`}
+                    href={routeFor(sizeIndex, styleIndex)}
+                    onClick={() => play("whoosh")}
+                  >
+                    <Icon className="style-icon float" strokeWidth={1.4} />
+                    <span className="description">
+                      <strong>{ar.styles[styleIndex]}</strong>
+                      <span>
+                        {poolSize} {ar.pieces} <b>•</b> {levels(poolSize)}{" "}
+                        {ar.rounds}
+                      </span>
+                    </span>
+                    <span className="launch">
+                      <Play fill="currentColor" size={17} />
+                      {styleStatus(sizeIndex, styleIndex)}
+                    </span>
+                  </a>
+                );
+              })}
+            </section>
+          </>
+        ) : !playing ? (
           <>
             <h1 className="logo">
               {ar.jewel} <em>{ar.battle}</em>
@@ -329,42 +422,38 @@ export default function Poll() {
             <p className="intro">{ar.intro}</p>
             <div className="eyebrow">{ar.choose}</div>
             <section className="modes">
-              {battles.map(({ name, ids }, i) => {
-                const size = ids.length;
-                const count = ballots[i].length;
-                return (
-                  <a
-                    key={name}
-                    className={`mode tier${i} rise`}
-                    href={`#${name}`}
-                    onClick={() => play("whoosh")}
-                  >
-                    <Loot tier={i} />
-                    <span className="description">
-                      <strong>{ar.modes[i]}</strong>
-                      <span>
-                        {size} {ar.pieces} <b>•</b> {levels(size)} {ar.rounds}
-                      </span>
+              {battles.map(({ name, target }, i) => (
+                <a
+                  key={name}
+                  className={`mode tier${i} rise`}
+                  href={routeFor(i)}
+                  onClick={() => play("whoosh")}
+                >
+                  <Loot tier={i} />
+                  <span className="description">
+                    <strong>{ar.modes[i]}</strong>
+                    <span>
+                      {target} {ar.pieces} <b>•</b> {styles.length}{" "}
+                      {ar.styleCount}
                     </span>
-                    <span className="launch">
-                      <Play fill="currentColor" size={17} />
-                      {bracket(i, ballots[i], seeds[i])?.field.length === 1
-                        ? ar.results
-                        : count || drafts[i].length
-                          ? ar.resume
-                          : ar.play}
-                    </span>
-                  </a>
-                );
-              })}
+                  </span>
+                  <span className="launch">
+                    <Play fill="currentColor" size={17} />
+                    {sizeProgress(i) ? ar.resume : ar.play}
+                  </span>
+                </a>
+              ))}
             </section>
           </>
         ) : (
           <>
             <div className="controls">
-              <Button variant="ghost" onClick={() => go("Battles")}>
+              <Button
+                variant="ghost"
+                onClick={() => go(routeFor(unpack(mode!)!.size))}
+              >
                 <ArrowRight />
-                {ar.battles}
+                {ar.backSize}
               </Button>
               <strong aria-live="polite">
                 {complete
