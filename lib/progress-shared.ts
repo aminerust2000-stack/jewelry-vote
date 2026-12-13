@@ -24,12 +24,16 @@ export type ProgressSnapshot = {
   newAchievements?: AchievementId[];
 };
 
+/** Points needed to climb one level. Tuned so a finished Quick battle (~10)
+ * advances the bar, and with the first-crown bonus the first game reaches level 2. */
+export const XP_PER_LEVEL = 10;
+
 export function levelFor(points: number) {
-  return 1 + Math.floor(Math.max(0, points) / 20);
+  return 1 + Math.floor(Math.max(0, points) / XP_PER_LEVEL);
 }
 
 export function xpIntoLevel(points: number) {
   const level = levelFor(points);
-  const floor = (level - 1) * 20;
-  return { level, current: points - floor, need: 20 };
+  const floor = (level - 1) * XP_PER_LEVEL;
+  return { level, current: points - floor, need: XP_PER_LEVEL };
 }

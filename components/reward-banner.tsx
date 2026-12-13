@@ -47,6 +47,14 @@ export function RewardBanner({ active }: { active: boolean }) {
           {xp.current}/{xp.need}
         </small>
       </div>
+      {progress.leveledUp && (
+        <p className="reward-levelup">
+          {ar.levelUp}
+          {progress.previousLevel
+            ? ` ${progress.previousLevel} → ${xp.level}`
+            : ""}
+        </p>
+      )}
       <p className="reward-meta">
         {progress.displayName && <b>{progress.displayName}</b>}
         {progress.displayName ? " · " : ""}

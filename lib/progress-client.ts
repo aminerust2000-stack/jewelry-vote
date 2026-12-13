@@ -8,6 +8,8 @@ export type ClientProgress = ProgressSnapshot & {
   rafflePhone?: string | null;
   lastAwarded?: number;
   lastNewAchievements?: AchievementId[];
+  leveledUp?: boolean;
+  previousLevel?: number;
 };
 
 const empty: ClientProgress = {
@@ -77,21 +79,33 @@ export function applyProgress(
   patch: Partial<ClientProgress> & ProgressSnapshot,
 ) {
   const prev = snapshotProgress();
+  const leveledUp =
+    typeof patch.level === "number" && patch.level > prev.level;
   writeCache({
     ...prev,
     ...patch,
     lastAwarded: patch.awarded ?? prev.lastAwarded,
     lastNewAchievements: patch.newAchievements ?? prev.lastNewAchievements,
+    leveledUp: leveledUp || (patch.awarded ? false : prev.leveledUp),
+    previousLevel: leveledUp ? prev.level : prev.previousLevel,
   });
 }
 
 export function clearAwardFlash() {
   const prev = snapshotProgress();
-  if (!prev.lastAwarded && !prev.lastNewAchievements?.length) return;
+  if (
+    !prev.lastAwarded &&
+    !prev.lastNewAchievements?.length &&
+    !prev.leveledUp
+  ) {
+    return;
+  }
   writeCache({
     ...prev,
     lastAwarded: undefined,
     lastNewAchievements: undefined,
+    leveledUp: undefined,
+    previousLevel: undefined,
   });
 }
 

@@ -101,7 +101,8 @@ export async function POST(req: Request) {
   return Response.json(
     {
       seed: storeSeed,
-      ...(progress?.awarded ? { progress } : {}),
+      // Always sync the snapshot after a completion path so the chip/level update.
+      ...(progress ? { progress } : {}),
     },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );

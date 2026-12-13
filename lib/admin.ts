@@ -180,6 +180,46 @@ export async function loadAnalytics() {
   const totalCompletions = completions?.count ?? 0;
   const progressCount = progressPlayers?.count ?? 0;
   const raffleEntrants = raffleCount?.count ?? 0;
+  const accountCount = accounts?.count ?? 0;
+  const sessionCount = sessions?.count ?? 0;
+  const activeSessionCount = activeSessions?.count ?? 0;
+
+  const levelRows = await sql<{ band: string; count: number }>(
+    `select case
+       when points < 10 then '1'
+       when points < 30 then '2–3'
+       when points < 60 then '4–6'
+       else '7+'
+     end as band,
+     count(*)::int as count
+     from player_progress
+     where games_completed > 0
+     group by 1
+     order by min(points)`,
+  );
+
+  const topSize = [...sizeMap.entries()].sort((a, b) => b[1] - a[1])[0];
+  const topStyle = [...styleMap.entries()].sort((a, b) => b[1] - a[1])[0];
+  const avgGames =
+    progressCount > 0
+      ? Math.round(((gamesDone?.count ?? 0) / progressCount) * 10) / 10
+      : 0;
+  const finishRate =
+    sessionCount > 0
+      ? Math.round((totalCompletions / sessionCount) * 1000) / 10
+      : 0;
+  const abandonShare =
+    sessionCount > 0
+      ? Math.round((activeSessionCount / sessionCount) * 1000) / 10
+      : 0;
+  const accountToPlay =
+    accountCount > 0
+      ? Math.round((progressCount / accountCount) * 1000) / 10
+      : 0;
+  const playToRaffle =
+    progressCount > 0
+      ? Math.round((raffleEntrants / progressCount) * 1000) / 10
+      : 0;
 
   // Fill missing days in the last 14-day window for a stable chart.
   const activityMap = new Map(
@@ -217,7 +257,7 @@ export async function loadAnalytics() {
     modes: modes.slice(0, 40),
     styles: styleTotals,
     analytics: {
-      accounts: accounts?.count ?? 0,
+      accounts: accountCount,
       progressPlayers: progressCount,
       gamesCompleted: gamesDone?.count ?? 0,
       completionEvents: totalCompletions,
@@ -225,18 +265,36 @@ export async function loadAnalytics() {
       completionsWeek: completionsWeek?.count ?? 0,
       pointsTotal: pointsSum?.total ?? 0,
       pointsAvg: pointsSum?.avg ?? 0,
-      sessions: sessions?.count ?? 0,
-      activeSessions: activeSessions?.count ?? 0,
+      sessions: sessionCount,
+      activeSessions: activeSessionCount,
       raffleEntrants,
-      raffleRate:
-        progressCount > 0
-          ? Math.round((raffleEntrants / progressCount) * 1000) / 10
-          : 0,
+      raffleRate: playToRaffle,
+      avgGamesPerPlayer: avgGames,
+      finishRate,
+      abandonShare,
+      accountToPlay,
       funnel: [
-        { step: "حسابات", value: accounts?.count ?? 0 },
-        { step: "جلسات لعب", value: sessions?.count ?? 0 },
+        { step: "حسابات", value: accountCount },
+        { step: "جلسات لعب", value: sessionCount },
         { step: "معارك مكتملة", value: totalCompletions },
         { step: "دخلوا السحب", value: raffleEntrants },
+      ],
+      funnelRates: [
+        {
+          from: "حسابات",
+          to: "لعبوا فعلاً",
+          rate: accountToPlay,
+        },
+        {
+          from: "جلسات",
+          to: "أنهوا معركة",
+          rate: finishRate,
+        },
+        {
+          from: "أنهوا",
+          to: "دخلوا السحب",
+          rate: playToRaffle,
+        },
       ],
       bySize: SIZE_LABELS.map((label, size) => ({
         label,
@@ -256,6 +314,22 @@ export async function loadAnalytics() {
                 ((styleMap.get(style) ?? 0) / totalCompletions) * 1000,
               ) / 10
             : 0,
+      })),
+      preference: {
+        sizeLabel: topSize ? SIZE_LABELS[topSize[0]] : null,
+        sizeShare:
+          topSize && totalCompletions > 0
+            ? Math.round((topSize[1] / totalCompletions) * 1000) / 10
+            : 0,
+        styleLabel: topStyle ? STYLE_LABELS[topStyle[0]] : null,
+        styleShare:
+          topStyle && totalCompletions > 0
+            ? Math.round((topStyle[1] / totalCompletions) * 1000) / 10
+            : 0,
+      },
+      levelBands: levelRows.map((row) => ({
+        label: `مستوى ${row.band}`,
+        count: row.count,
       })),
       activity: activitySeries,
       topPlayers: topPlayers.map((row, i) => ({

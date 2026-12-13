@@ -68,6 +68,7 @@ export const ar = {
   shared: "تم النسخ",
   shareText: "تعالي لعبي معركة الجواهر على ماينبونكت!",
   level: "المستوى",
+  levelUp: "ارتفع المستوى!",
   points: "نقطة",
   pointsPlural: "نقاط",
   gained: "حصلتِ على",

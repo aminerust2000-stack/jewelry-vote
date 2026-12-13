@@ -996,6 +996,13 @@ h2 {
   box-shadow: 0 0 12px #efd2a066;
   transition: width 0.6s ease;
 }
+.reward-levelup {
+  position: relative;
+  margin: 10px 0 0;
+  font-weight: 800;
+  color: #efd2a0;
+  letter-spacing: 0.02em;
+}
 .reward-meta {
   position: relative;
   margin: 12px 0 0;
@@ -1460,4 +1467,81 @@ h2 {
   border-radius: 12px;
   background: #ffffff0c;
   border: 1px solid #ffffff14;
+}
+.vault-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+.vault-insight {
+  border: 1px solid #ffffff22;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #1a1233cc, #120d28ee);
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+}
+.vault-insight strong {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.vault-insight span {
+  color: #c9c1e0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.vault-callouts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ffffff0a;
+  border: 1px solid #efd2a033;
+}
+.vault-callouts p {
+  margin: 0;
+  color: #e8dff8;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.vault-insight-line {
+  margin: 0 0 8px;
+  color: #c9c1e0;
+  font-size: 13px;
+}
+.vault-rate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.vault-rate-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff0c;
+  border: 1px solid #ffffff14;
+  font-size: 14px;
+}
+.vault-raw-meta {
+  margin: 0 0 14px;
+  color: #9a90b4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 900px) {
+  .vault-insight-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .vault-insight-grid {
+    grid-template-columns: 1fr;
+  }
 }
