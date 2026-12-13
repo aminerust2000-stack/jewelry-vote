@@ -48,24 +48,46 @@ function migrate(value: Player): Player | null {
   ) {
     return value;
   }
-  // Old 3-mode saves were mix-only battles.
+  const next = blank();
+  next.key = typeof value.key === "string" ? value.key : next.key;
+  next.saved = Array.isArray(value.saved) ? value.saved : [];
+
+  // Old 15-mode saves: size×style without game index → game 0.
+  if (
+    value.ballots?.length === 15 &&
+    value.drafts?.length === 15 &&
+    value.seeds?.length === 15
+  ) {
+    for (let size = 0; size < 3; size++) {
+      for (let style = 0; style < 5; style++) {
+        const old = size * 5 + style;
+        const mode = pack(size, style, 0);
+        next.ballots[mode] = value.ballots[old] ?? [];
+        next.drafts[mode] = value.drafts[old] ?? [];
+        next.seeds[mode] = value.seeds[old] ?? seed();
+      }
+    }
+    next.pending = (value.pending ?? [])
+      .filter((i) => Number.isInteger(i) && i >= 0 && i < 15)
+      .map((i) => pack(Math.floor(i / 5), i % 5, 0));
+    if (next.ballots.every((p, i) => bracket(i, p, next.seeds[i]))) return next;
+  }
+
+  // Oldest 3-mode mix-only saves.
   if (
     value.ballots?.length === 3 &&
     value.drafts?.length === 3 &&
     value.seeds?.length === 3
   ) {
-    const next = blank();
-    next.key = typeof value.key === "string" ? value.key : next.key;
-    next.saved = Array.isArray(value.saved) ? value.saved : [];
     for (let size = 0; size < 3; size++) {
-      const mode = pack(size, 0);
+      const mode = pack(size, 0, 0);
       next.ballots[mode] = value.ballots[size];
       next.drafts[mode] = value.drafts[size];
       next.seeds[mode] = value.seeds[size];
     }
     next.pending = (value.pending ?? [])
       .filter((i) => Number.isInteger(i) && i >= 0 && i < 3)
-      .map((i) => pack(i, 0));
+      .map((i) => pack(i, 0, 0));
     if (next.ballots.every((p, i) => bracket(i, p, next.seeds[i]))) return next;
   }
   return null;

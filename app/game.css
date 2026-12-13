@@ -249,7 +249,8 @@ p {
 .styles .mode {
   direction: rtl;
 }
-.styles {
+.styles,
+.games {
   direction: ltr;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -263,6 +264,20 @@ p {
   filter: drop-shadow(
     0 0 12px color-mix(in srgb, var(--accent) 36%, transparent)
   );
+}
+.game-num {
+  display: grid;
+  place-items: center;
+  width: min(42%, 110px);
+  aspect-ratio: 1;
+  margin: 16px auto 6px;
+  border-radius: 28px;
+  font: italic 900 42px/1 var(--display);
+  color: #171128;
+  background: linear-gradient(var(--accent), var(--shade));
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 4px 0 var(--edge);
 }
 .tier0 {
   --accent: #5df9ff;
@@ -682,11 +697,21 @@ h2 {
     width: 42px;
   }
   .modes,
-  .styles {
+  .styles,
+  .games {
     grid-template-columns: 1fr;
     gap: 15px;
     max-width: 490px;
     margin: auto;
+  }
+  .games {
+    grid-template-columns: 1fr 1fr;
+  }
+  .game-num {
+    width: 72%;
+    font-size: 34px;
+    margin: auto;
+    grid-row: 1/3;
   }
   .mode {
     border-radius: 20px;

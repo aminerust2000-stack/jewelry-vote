@@ -31,6 +31,7 @@ import {
   battles,
   bracket,
   fieldIds,
+  gamesFor,
   levels,
   pack,
   parseRoute,
@@ -67,6 +68,7 @@ export default function Poll() {
   const parsed = parseRoute(route);
   const tab = "tab" in parsed && parsed.tab ? parsed.tab : "Battles";
   const sizeIndex = "size" in parsed ? parsed.size : undefined;
+  const styleIndex = "style" in parsed ? parsed.style : undefined;
   const mode = "mode" in parsed ? parsed.mode : undefined;
   const { saved, ballots, pending, seeds, drafts } = usePlayer();
   const [shared, setShared] = useState(false);
@@ -89,7 +91,9 @@ export default function Poll() {
   const selected = mode === undefined ? [] : (drafts[mode] ?? []);
   const ready = selected.length === game?.quota;
   const score = (i: number) => scores?.find((t) => t.pick === i)?.count ?? 0;
-  const pickingStyle = sizeIndex !== undefined && mode === undefined;
+  const pickingStyle = sizeIndex !== undefined && styleIndex === undefined;
+  const pickingGame =
+    sizeIndex !== undefined && styleIndex !== undefined && mode === undefined;
   const playing = mode !== undefined && !!game;
 
   useEffect(() => {
@@ -126,13 +130,23 @@ export default function Poll() {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
   function sizeProgress(size: number) {
-    return styles.some((_, style) => {
-      const id = pack(size, style);
-      return (ballots[id]?.length ?? 0) > 0 || (drafts[id]?.length ?? 0) > 0;
-    });
+    return styles.some((_, style) =>
+      gamesFor(size, style).some((_, g) => {
+        const id = pack(size, style, g);
+        return (ballots[id]?.length ?? 0) > 0 || (drafts[id]?.length ?? 0) > 0;
+      }),
+    );
   }
   function styleStatus(size: number, style: number) {
-    const id = pack(size, style);
+    const list = gamesFor(size, style);
+    const any = list.some((_, g) => {
+      const id = pack(size, style, g);
+      return (ballots[id]?.length ?? 0) > 0 || (drafts[id]?.length ?? 0) > 0;
+    });
+    return any ? ar.resume : `${list.length} ${ar.games}`;
+  }
+  function gameStatus(size: number, style: number, g: number) {
+    const id = pack(size, style, g);
     const done =
       bracket(id, ballots[id] ?? [], seeds[id] ?? 0)?.field.length === 1;
     const count = ballots[id]?.length ?? 0;
@@ -327,9 +341,14 @@ export default function Poll() {
 
       {!route &&
         [
-          ...sizes.flatMap((b) => [
+          ...sizes.flatMap((b, size) => [
             b.name,
-            ...styles.map((s) => `${b.name}-${s.name}`),
+            ...styles.flatMap((s, style) => [
+              `${b.name}-${s.name}`,
+              ...gamesFor(size, style).map(
+                (_, g) => `${b.name}-${s.name}-G${g + 1}`,
+              ),
+            ]),
           ]),
           "Saved",
           "Leaderboard",
@@ -386,32 +405,77 @@ export default function Poll() {
             <p className="intro">{ar.styleHelp}</p>
             <div className="eyebrow">{ar.chooseStyle}</div>
             <section className="styles">
-              {styles.map((style, styleIndex) => {
-                const id = pack(sizeIndex, styleIndex);
-                const poolSize = fieldIds(id)?.length ?? 0;
-                const Icon = styleIcons[styleIndex];
+              {styles.map((style, s) => {
+                const list = gamesFor(sizeIndex, s);
+                const poolSize = style.ids.length;
+                const Icon = styleIcons[s];
                 return (
                   <a
                     key={style.name}
                     className={`mode style tier${sizeIndex} rise`}
-                    href={routeFor(sizeIndex, styleIndex)}
+                    href={routeFor(sizeIndex, s)}
                     onClick={() => play("whoosh")}
                   >
                     <Icon className="style-icon float" strokeWidth={1.4} />
                     <span className="description">
-                      <strong>{ar.styles[styleIndex]}</strong>
+                      <strong>{ar.styles[s]}</strong>
                       <span>
-                        {poolSize} {ar.pieces} <b>•</b> {levels(poolSize)}{" "}
-                        {ar.rounds}
+                        {poolSize} {ar.pieces} <b>•</b> {list.length} {ar.games}
                       </span>
                     </span>
                     <span className="launch">
                       <Play fill="currentColor" size={17} />
-                      {styleStatus(sizeIndex, styleIndex)}
+                      {styleStatus(sizeIndex, s)}
                     </span>
                   </a>
                 );
               })}
+            </section>
+          </>
+        ) : pickingGame &&
+          sizeIndex !== undefined &&
+          styleIndex !== undefined ? (
+          <>
+            <div className="controls">
+              <Button variant="ghost" onClick={() => go(routeFor(sizeIndex))}>
+                <ArrowRight />
+                {ar.backStyle}
+              </Button>
+              <strong>
+                {ar.modes[sizeIndex]} · {ar.styles[styleIndex]}
+              </strong>
+              <span />
+            </div>
+            <h1 className="logo">
+              {ar.styles[styleIndex]} <em>{ar.games}</em>
+            </h1>
+            <p className="intro">{ar.gameHelp}</p>
+            <div className="eyebrow">{ar.chooseGame}</div>
+            <section className="games">
+              {gamesFor(sizeIndex, styleIndex).map((batch, g) => (
+                <a
+                  key={g}
+                  className={`mode game-card tier${sizeIndex} rise`}
+                  href={routeFor(sizeIndex, styleIndex, g)}
+                  onClick={() => play("whoosh")}
+                  style={{ animationDelay: `${Math.min(g, 12) * 30}ms` }}
+                >
+                  <span className="game-num">{g + 1}</span>
+                  <span className="description">
+                    <strong>
+                      {ar.game} {g + 1}
+                    </strong>
+                    <span>
+                      {batch.length} {ar.pieces} <b>•</b> {levels(batch.length)}{" "}
+                      {ar.rounds}
+                    </span>
+                  </span>
+                  <span className="launch">
+                    <Play fill="currentColor" size={17} />
+                    {gameStatus(sizeIndex, styleIndex, g)}
+                  </span>
+                </a>
+              ))}
             </section>
           </>
         ) : !playing ? (
@@ -450,10 +514,13 @@ export default function Poll() {
             <div className="controls">
               <Button
                 variant="ghost"
-                onClick={() => go(routeFor(unpack(mode!)!.size))}
+                onClick={() => {
+                  const parts = unpack(mode!);
+                  go(routeFor(parts!.size, parts!.style));
+                }}
               >
                 <ArrowRight />
-                {ar.backSize}
+                {ar.backStyle}
               </Button>
               <strong aria-live="polite">
                 {complete
