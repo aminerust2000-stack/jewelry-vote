@@ -41,7 +41,7 @@ import {
   unpack,
 } from "@/lib/battles";
 import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
-import { refreshProgress } from "@/lib/progress-client";
+import { refreshProgress, useProgress } from "@/lib/progress-client";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
 import { ProgressChip } from "@/components/progress-chip";
@@ -81,8 +81,17 @@ export default function Poll() {
   const [burst, setBurst] = useState(false);
   const [error, failed] = useState(false);
   const [scores, setScores] = useState<{ pick: number; count: number }[]>();
+  type RankRow = {
+    rank: number;
+    name: string;
+    points: number;
+    level: number;
+    games: number;
+  };
+  const [ranks, setRanks] = useState<RankRow[] | null>(null);
   const [refresh, reload] = useState(0);
   const muted = useSyncExternalStore(subscribeMute, isMuted, () => false);
+  const progress = useProgress();
 
   const picks = mode === undefined ? [] : (ballots[mode] ?? []);
   const game =
@@ -113,10 +122,19 @@ export default function Poll() {
         const key = playerKey || undefined;
         if (key) await refreshProgress(key);
         if (tab === "Leaderboard") {
-          const res = await fetch("/api/votes", { cache: "no-store" });
-          if (!res.ok) throw Error();
-          const data = await res.json();
-          if (active) setScores(data);
+          const [votesRes, ranksRes] = await Promise.all([
+            fetch("/api/votes", { cache: "no-store" }),
+            fetch("/api/ranks", { cache: "no-store" }),
+          ]);
+          if (!votesRes.ok) throw Error();
+          const data = await votesRes.json();
+          const rankData = ranksRes.ok
+            ? ((await ranksRes.json()) as { players?: RankRow[] })
+            : { players: [] as RankRow[] };
+          if (active) {
+            setScores(data);
+            setRanks(rankData.players ?? []);
+          }
         }
         if (active) failed(false);
       } catch {
@@ -380,19 +398,58 @@ export default function Poll() {
               {tab === "Saved" ? ar.collection : ar.community}
             </div>
             <h1>{tab === "Saved" ? ar.savedTitle : ar.boardTitle}</h1>
-            {tab === "Leaderboard" && <p>{ar.voteHelp}</p>}
             {tab === "Saved" ? (
               saved.length ? (
                 list(saved)
               ) : (
                 <p>{ar.emptySaved}</p>
               )
-            ) : !scores ? (
-              !error && <p>{ar.loading}</p>
-            ) : scores.length ? (
-              list(ids.filter(score).sort((a, b) => score(b) - score(a)))
             ) : (
-              <p>{ar.emptyBoard}</p>
+              <>
+                <h2 className="board-sub">{ar.playersBoard}</h2>
+                <p>{ar.playersHelp}</p>
+                {progress.displayName && (
+                  <p className="you-chip">
+                    {ar.youLabel}: <strong>{progress.displayName}</strong>
+                  </p>
+                )}
+                {!ranks ? (
+                  !error && <p>{ar.loading}</p>
+                ) : ranks.length ? (
+                  <ol className="ranks">
+                    {ranks.map((row) => (
+                      <li
+                        key={`${row.rank}-${row.name}`}
+                        className={
+                          progress.displayName === row.name ? "is-you" : undefined
+                        }
+                      >
+                        <span className="ranks-pos">{row.rank}</span>
+                        <div>
+                          <strong>{row.name}</strong>
+                          <small>
+                            {ar.level} {row.level} · {row.games} {ar.games}
+                          </small>
+                        </div>
+                        <em>
+                          {row.points} {ar.pointsPlural}
+                        </em>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>{ar.emptyBoard}</p>
+                )}
+                <h2 className="board-sub">{ar.piecesBoard}</h2>
+                <p>{ar.voteHelp}</p>
+                {!scores ? (
+                  !error && <p>{ar.loading}</p>
+                ) : scores.length ? (
+                  list(ids.filter(score).sort((a, b) => score(b) - score(a)))
+                ) : (
+                  <p>{ar.emptyBoard}</p>
+                )}
+              </>
             )}
             <Button className="vote back" onClick={() => go("Battles")}>
               {ar.backBattles} <ArrowLeft />

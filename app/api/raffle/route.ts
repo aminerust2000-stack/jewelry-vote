@@ -1,8 +1,8 @@
 import {
-  getRaffleEntry,
   loadProgress,
   normalizeEmail,
   normalizePhone,
+  raffleJoinedFor,
   upsertRaffleEntry,
 } from "@/lib/progress";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
@@ -10,6 +10,7 @@ import { clientKey, rateLimit } from "@/lib/rate-limit";
 const UUID =
   /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
+/** Public status only — never returns stored email/phone. */
 export async function GET(req: Request) {
   if (!rateLimit(clientKey(req, "raffle-get"), 60, 60_000)) {
     return new Response(null, { status: 429 });
@@ -18,12 +19,16 @@ export async function GET(req: Request) {
   if (!UUID.test(player)) {
     return Response.json({ error: "bad_player" }, { status: 400 });
   }
-  const [progress, entry] = await Promise.all([
+  const [progress, joined] = await Promise.all([
     loadProgress(player),
-    getRaffleEntry(player),
+    raffleJoinedFor(player),
   ]);
   return Response.json(
-    { progress, entry },
+    {
+      progress,
+      joined,
+      points: progress.points,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -60,8 +65,14 @@ export async function POST(req: Request) {
     const status = result.error === "need_game" ? 403 : 400;
     return Response.json({ error: result.error }, { status });
   }
-  return Response.json(result, {
-    status: 200,
-    headers: { "Cache-Control": "no-store" },
-  });
+  // Confirm join without echoing contact fields back to the browser.
+  return Response.json(
+    {
+      ok: true,
+      joined: true,
+      points: result.progress.points,
+      progress: result.progress,
+    },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
 }

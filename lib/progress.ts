@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { sql } from "@/lib/db";
 import { bracket, unpack } from "@/lib/battles";
+import { displayNameFor } from "@/lib/display-name";
 import {
   ACHIEVEMENTS,
   SIZE_POINTS,
@@ -211,6 +212,16 @@ export type RaffleEntry = {
   createdAt: string;
 };
 
+/** Public check — does not read or return contact fields. */
+export async function raffleJoinedFor(player: string) {
+  const [row] = await sql<{ ok: number }>(
+    `select 1::int as ok from raffle_entries where player = $1 limit 1`,
+    [player],
+  );
+  return Boolean(row);
+}
+
+/** Admin / server-only — includes contact fields. Never wire to public routes. */
 export async function getRaffleEntry(player: string) {
   const [row] = await sql<{
     player: string;
@@ -261,16 +272,7 @@ export async function upsertRaffleEntry(
            updated_at = now()`,
     [player, email, phone, progress.points],
   );
-  return {
-    entry: {
-      player,
-      email,
-      phone,
-      points: progress.points,
-      createdAt: new Date().toISOString(),
-    } satisfies RaffleEntry,
-    progress,
-  };
+  return { progress, joined: true as const };
 }
 
 function maskEmail(email: string | null) {
@@ -322,7 +324,7 @@ export async function listRaffleAdmin() {
     entrants: entries.length,
     totalWeight,
     entries: entries.map((e) => ({
-      player: e.player,
+      name: displayNameFor(e.player),
       email: maskEmail(e.email),
       phone: maskPhone(e.phone),
       points: e.points,
@@ -334,7 +336,7 @@ export async function listRaffleAdmin() {
     })),
     draws: draws.map((d) => ({
       id: d.id,
-      winnerPlayer: d.winner_player,
+      winnerName: displayNameFor(d.winner_player),
       winnerEmail: maskEmail(d.winner_email),
       winnerPhone: maskPhone(d.winner_phone),
       winnerPoints: d.winner_points,
@@ -385,7 +387,7 @@ export async function drawRaffleWinner(drawnBy: string | null) {
   );
   return {
     winner: {
-      player: winner.player,
+      name: displayNameFor(winner.player),
       email: winner.email,
       phone: winner.phone,
       emailMasked: maskEmail(winner.email),

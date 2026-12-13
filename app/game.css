@@ -1037,3 +1037,50 @@ h2 {
 .champ .raffle .vote {
   min-width: 0;
 }
+.board-sub {
+  margin: 28px 0 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.you-chip {
+  margin: 0 0 12px;
+  color: var(--dim);
+  font-size: 14px;
+}
+.ranks {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  width: min(640px, 100%);
+}
+.ranks li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff0c;
+}
+.ranks li.is-you {
+  border-color: #efd2a066;
+  background: #ffffff14;
+}
+.ranks-pos {
+  font-weight: 800;
+  color: #efd2a0;
+}
+.ranks strong {
+  display: block;
+}
+.ranks small {
+  color: var(--dim);
+}
+.ranks em {
+  font-style: normal;
+  font-weight: 700;
+  color: #e8d7ff;
+}

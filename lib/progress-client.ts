@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { AchievementId, ProgressSnapshot } from "./progress-shared";
 
 export type ClientProgress = ProgressSnapshot & {
+  displayName?: string;
   raffleJoined: boolean;
   raffleEmail?: string | null;
   rafflePhone?: string | null;
@@ -99,6 +100,7 @@ export function markRaffleJoined(email: string | null, phone: string | null) {
   writeCache({
     ...prev,
     raffleJoined: true,
+    // Contacts stay on this device only — never re-fetched from the server.
     raffleEmail: email,
     rafflePhone: phone,
   });
@@ -111,19 +113,16 @@ export async function refreshProgress(player: string) {
   });
   if (!res.ok) return;
   const data = (await res.json()) as ProgressSnapshot & {
-    raffle?: {
-      email: string | null;
-      phone: string | null;
-      points: number;
-    } | null;
+    displayName?: string;
+    raffleJoined?: boolean;
   };
+  const prev = snapshotProgress();
   applyProgress({
     points: data.points,
     level: data.level,
     gamesCompleted: data.gamesCompleted,
     achievements: data.achievements,
-    raffleJoined: Boolean(data.raffle),
-    raffleEmail: data.raffle?.email ?? null,
-    rafflePhone: data.raffle?.phone ?? null,
+    displayName: data.displayName,
+    raffleJoined: Boolean(data.raffleJoined) || prev.raffleJoined,
   });
 }

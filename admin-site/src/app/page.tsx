@@ -21,7 +21,7 @@ type Raffle = {
   totalWeight: number;
   viewer?: string;
   entries: {
-    player: string;
+    name: string;
     email: string | null;
     phone: string | null;
     points: number;
@@ -30,7 +30,7 @@ type Raffle = {
   }[];
   draws: {
     id: number;
-    winnerPlayer: string;
+    winnerName: string;
     winnerEmail: string | null;
     winnerPhone: string | null;
     winnerPoints: number;
@@ -44,7 +44,7 @@ type Raffle = {
 
 type DrawResult = {
   winner: {
-    player: string;
+    name: string;
     email: string | null;
     phone: string | null;
     emailMasked: string | null;
@@ -202,11 +202,7 @@ export default function AdminHome() {
             {lastDraw && (
               <div className="winner-card">
                 <p className="kicker">الفائز الأخير</p>
-                <strong>
-                  {lastDraw.winner.emailMasked ||
-                    lastDraw.winner.phoneMasked ||
-                    lastDraw.winner.player.slice(0, 8)}
-                </strong>
+                <strong>{lastDraw.winner.name}</strong>
                 <p className="muted">
                   {lastDraw.winner.points} نقطة · فرصة{" "}
                   {lastDraw.winner.chance}% · من {lastDraw.draw.entrants}{" "}
@@ -256,12 +252,12 @@ export default function AdminHome() {
                   </tr>
                 )}
                 {raffle?.entries?.map((row) => (
-                  <tr key={row.player}>
+                  <tr key={`${row.name}-${row.createdAt}`}>
                     <td>
-                      {row.email || row.phone || row.player.slice(0, 8)}
-                      {row.email && row.phone ? (
-                        <div className="muted">{row.phone}</div>
-                      ) : null}
+                      <strong>{row.name}</strong>
+                      <div className="muted">
+                        {[row.email, row.phone].filter(Boolean).join(" · ")}
+                      </div>
                     </td>
                     <td>{row.points}</td>
                     <td>{row.chance}%</td>
@@ -286,9 +282,12 @@ export default function AdminHome() {
                     {raffle.draws.map((d) => (
                       <tr key={d.id}>
                         <td>
-                          {d.winnerEmail ||
-                            d.winnerPhone ||
-                            d.winnerPlayer.slice(0, 8)}
+                          <strong>{d.winnerName}</strong>
+                          <div className="muted">
+                            {[d.winnerEmail, d.winnerPhone]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </div>
                           {d.drawnBy && (
                             <div className="muted">بواسطة {d.drawnBy}</div>
                           )}

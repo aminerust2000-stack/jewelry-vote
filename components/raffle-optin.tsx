@@ -70,15 +70,7 @@ export function RaffleOptIn({ playerKey, eligible }: Props) {
         return;
       }
       play("win");
-      const nextEmail =
-        (typeof body.entry?.email === "string" && body.entry.email) ||
-        email.trim() ||
-        null;
-      const nextPhone =
-        (typeof body.entry?.phone === "string" && body.entry.phone) ||
-        phone.trim() ||
-        null;
-      markRaffleJoined(nextEmail, nextPhone);
+      markRaffleJoined(email.trim() || null, phone.trim() || null);
       setDone(true);
     } catch {
       setError(ar.raffleError);

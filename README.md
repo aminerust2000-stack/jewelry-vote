@@ -8,6 +8,8 @@ One editable ballot per browser and battle size counts toward the shared leaderb
 
 **Progression:** finishing a game awards points (more for Classic/Ultimate), levels, and achievements. Lifetime progress is stored in Postgres so play-again does not erase it.
 
-**Raffle:** after the first completed game, a quiet opt-in on the results screen accepts email and/or phone. Raffle weight equals the player’s points. The private admin app can list entrants and run a weighted draw.
+**Raffle:** after the first completed game, a quiet opt-in on the results screen accepts email and/or phone. Contacts stay private (never returned by public APIs). Raffle weight equals the player’s points. The private admin app can list entrants and run a weighted draw.
+
+**Leaderboard:** player standings use generated display names only (no email, phone, or player id). Jewelry piece votes remain a separate section.
 
 Development uses PGlite in `.pglite/` by default. Hosting provisions Postgres via `migrations/`; the build applies migrations when `DATABASE_URL` is present. Without Postgres, local production-mode runs use memory only. Product array order identifies each ballot choice; don't reorder after collecting votes.
