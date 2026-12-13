@@ -3,6 +3,7 @@ import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/500-italic.css";
 import "./globals.css";
 import "./poll.css";
+import "./game.css";
 
 export const metadata = {
   title: "Mainpunkt | Jewelry Vote",

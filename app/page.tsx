@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Bookmark,
@@ -11,82 +11,73 @@ import {
   Expand,
   ArrowUpRight,
   Check,
+  Crown,
+  ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import pieces from "@/lib/pieces.json";
 
-const rounds = pieces.length / 2;
-type Vote = { round: number; pick: number | null };
-type Results = { votes: Vote[]; totals: { pick: number; count: number }[] };
-const tabs = ["Vote", "Leaderboard", "Saved"] as const;
+import { battles, categories } from "@/lib/battles";
+import { record, sync, toggleSaved, usePlayer } from "@/lib/player";
+const tabs = ["Battles", "Leaderboard", "Saved"] as const;
 const icons = [Heart, ChartNoAxesColumn, Bookmark];
 const ids = pieces.map((_, i) => i);
-function subscribe(update: () => void) {
-  window.addEventListener("storage", update);
-  return () => window.removeEventListener("storage", update);
-}
 
 export default function Poll() {
-  const [tab, setTab] = useState<(typeof tabs)[number]>("Vote");
-  const stored = useSyncExternalStore(
-    subscribe,
-    () => localStorage.getItem("mainpunkt-saved") ?? "",
-    () => "",
-  );
-  const saved = ids.filter((i) => stored.split(",").includes(String(i)));
+  const [tab, setTab] = useState<(typeof tabs)[number]>("Battles");
+  const [mode, choose] = useState(-1);
+  const { saved, ballots, pending } = usePlayer();
   const [detail, show] = useState<number | null>(null);
-  const [data, setData] = useState<Results>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [picked, highlight] = useState<number | null>(null);
+  const [error, failed] = useState(false);
+  const [scores, setScores] = useState<{ pick: number; count: number }[]>();
   const [refresh, reload] = useState(0);
-  const votes = data?.votes ?? [];
-  const round =
-    Array.from({ length: rounds }, (_, i) => i).find(
-      (i) => !votes.some((v) => v.round === i),
-    ) ?? rounds;
-  const complete = round === rounds;
-  const score = (i: number) =>
-    data?.totals.find((t) => t.pick === i)?.count ?? 0;
+  const busy = picked !== null;
+  const battle = battles[mode];
+  const picks = ballots[mode] ?? [];
+  const round = picks.length;
+  const rounds = battle?.groups.length ?? 0;
+  const final = round === rounds;
+  const complete = round > rounds;
+  const category = categories[battle?.groups[round]];
+  const score = (i: number) => scores?.find((t) => t.pick === i)?.count ?? 0;
+
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/votes", { signal: controller.signal, cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) throw Error();
-        const next = await res.json();
-        if (!controller.signal.aborted) {
-          setData(next);
-          setError(false);
+    let active = true;
+    async function load() {
+      try {
+        await sync();
+        if (tab === "Leaderboard") {
+          const res = await fetch("/api/votes", { cache: "no-store" });
+          if (!res.ok) throw Error();
+          const data = await res.json();
+          if (active) setScores(data);
         }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true);
-      });
-    return () => controller.abort();
-  }, [refresh]);
-  async function submit(pick: number | null, undo = false) {
-    if (!data || busy || error) return;
-    setBusy(true);
-    const target = undo ? round - 1 : round;
-    try {
-      const res = await fetch("/api/votes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ round: target, pick, undo }),
-      });
-      if (!res.ok) throw Error();
-      setData({
-        ...data,
-        votes: undo
-          ? votes.filter((v) => v.round !== target)
-          : [...votes, { round, pick }],
-      });
-      if (round === rounds - 1 && !undo) reload((n) => n + 1);
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
+        if (active) failed(false);
+      } catch {
+        if (active) failed(true);
+      }
     }
+    load();
+    window.addEventListener("online", load);
+    return () => {
+      active = false;
+      window.removeEventListener("online", load);
+    };
+  }, [tab, refresh]);
+  function change(next: number[]) {
+    record(mode, next);
+    reload((n) => n + 1);
+    window.scrollTo(0, 0);
+  }
+  function vote(id: number) {
+    if (busy) return;
+    highlight(id);
+    window.setTimeout(() => {
+      change([...picks, id]);
+      highlight(null);
+    }, 380);
   }
   function bookmark(i: number) {
     const active = saved.includes(i);
@@ -97,9 +88,7 @@ export default function Poll() {
         aria-pressed={active}
         aria-label={`${active ? "Remove" : "Save"} ${pieces[i].name}`}
         onClick={() => {
-          const next = active ? saved.filter((n) => n !== i) : [...saved, i];
-          localStorage.setItem("mainpunkt-saved", next.join(","));
-          window.dispatchEvent(new Event("storage"));
+          toggleSaved(i);
         }}
       >
         <Bookmark fill={active ? "currentColor" : "none"} />
@@ -142,7 +131,7 @@ export default function Poll() {
       </section>
     );
   }
-  const disabled = !data || busy || error;
+
   return (
     <>
       <header>
@@ -170,6 +159,7 @@ export default function Poll() {
                 aria-pressed={tab === name}
                 disabled={busy}
                 onClick={() => {
+                  if (name === "Battles") choose(-1);
                   setTab(name);
                   if (name === "Leaderboard") reload((n) => n + 1);
                 }}
@@ -182,147 +172,197 @@ export default function Poll() {
           })}
         </div>
       </header>
-      <main>
+
+      <main className={tab === "Battles" && battle ? "playing" : ""}>
         {error && (
           <div role="alert">
-            Couldn’t sync votes.{" "}
+            {pending.length
+              ? "Playing locally. Votes haven’t synced yet."
+              : "Couldn’t load rankings."}{" "}
             <button onClick={() => reload((n) => n + 1)}>Retry</button>
           </div>
         )}
-        {tab === "Vote" && !complete ? (
+        {tab !== "Battles" ? (
           <>
-            <div className="eyebrow" aria-live="polite">
-              Round {String(round + 1).padStart(2, "0")} of{" "}
-              {String(rounds).padStart(2, "0")}
+            <div className="eyebrow">
+              {tab === "Saved" ? "Your collection" : "Community votes"}
             </div>
+            <h1>{tab === "Saved" ? "Saved pieces" : "Leaderboard"}</h1>
+            {tab === "Leaderboard" && (
+              <p>
+                Each round pick earns one vote. The winner earns one more in the
+                final.
+              </p>
+            )}
+            {tab === "Saved" ? (
+              saved.length ? (
+                list(saved)
+              ) : (
+                <p>Open a piece and tap the bookmark to save it here.</p>
+              )
+            ) : !scores ? (
+              !error && <p>Loading rankings…</p>
+            ) : scores.length ? (
+              list(ids.filter(score).sort((a, b) => score(b) - score(a)))
+            ) : (
+              <p>No votes yet. Play a battle to start the rankings.</p>
+            )}
+            <Button
+              className="vote back"
+              onClick={() => {
+                choose(-1);
+                setTab("Battles");
+              }}
+            >
+              Back to battles <ArrowRight />
+            </Button>
+          </>
+        ) : !battle ? (
+          <>
+            <div className="eyebrow">The jewelry game</div>
             <h1>
-              Which would you <em>wear?</em>
+              Choose your <em>battle</em>
             </h1>
-            <div className="progress">
-              {Array.from({ length: rounds }, (_, n) => (
-                <i key={n} className={n <= round ? "on" : ""} />
-              ))}
-            </div>
-            <section className="pair" key={round}>
-              {[2 * round, 2 * round + 1].map((i) => (
-                <article key={i}>
-                  <div className="photo">
-                    <button
-                      className="zoom"
-                      onClick={() => show(i)}
-                      aria-label={`View ${pieces[i].name}`}
-                    >
-                      <Image
-                        unoptimized
-                        fill
-                        loading="eager"
-                        src={pieces[i].image}
-                        alt={pieces[i].name}
-                      />
+            <p className="intro">
+              Pick one piece from every ten. Then crown your favorite.
+            </p>
+            <section className="modes">
+              {battles.map(({ cover, name, groups }, i) => {
+                const count = ballots[i].length;
+                return (
+                  <button className="mode" key={name} onClick={() => choose(i)}>
+                    <Image
+                      unoptimized
+                      fill
+                      src={pieces[cover].image}
+                      alt=""
+                      loading="eager"
+                    />
+                    <span className="badge">{name}</span>
+                    <span className="caption">
+                      <strong>{groups.length * 10} pieces</strong>
                       <span>
-                        <Expand size={18} />
+                        {count > groups.length
+                          ? "See winner"
+                          : count
+                            ? "Resume battle"
+                            : `${groups.length} rounds + final`}
                       </span>
-                    </button>
-                    {bookmark(i)}
-                  </div>
-                  <div className="info">
-                    <div>
-                      <h2>{pieces[i].name}</h2>
-                      <p>{pieces[i].material}</p>
-                    </div>
-                    <Button
-                      className="vote"
-                      disabled={disabled}
-                      onClick={() => submit(i)}
-                      aria-label={`Vote for ${pieces[i].name}`}
-                    >
-                      <Heart /> Vote
-                    </Button>
-                  </div>
-                </article>
-              ))}
-              <em className="versus">vs</em>
+                    </span>
+                    <span className="go">
+                      <ArrowRight />
+                    </span>
+                  </button>
+                );
+              })}
             </section>
-            <div className="actions">
+          </>
+        ) : (
+          <>
+            <div className="controls">
               <Button
+                disabled={busy}
                 variant="ghost"
-                disabled={disabled || !round}
-                onClick={() => submit(null, true)}
+                onClick={() => choose(-1)}
+              >
+                <ArrowLeft />
+                Battles
+              </Button>
+              <strong aria-live="polite">
+                {complete
+                  ? "Battle complete"
+                  : final
+                    ? "Final"
+                    : `Round ${round + 1} of ${rounds}`}
+              </strong>
+              <Button
+                disabled={busy || !round}
+                variant="ghost"
+                onClick={() => change(picks.slice(0, -1))}
               >
                 <Undo2 />
                 Undo
               </Button>
-              <span />
-              <Button
-                variant="ghost"
-                disabled={disabled}
-                onClick={() => submit(null)}
-              >
-                Skip pair
-                <ArrowRight />
-              </Button>
             </div>
-          </>
-        ) : (
-          <>
-            <div className="eyebrow">
-              {tab === "Vote"
-                ? "All rounds complete"
-                : tab === "Saved"
-                  ? "Your collection"
-                  : "Community votes"}
-            </div>
-            <h1>
-              {tab === "Vote"
-                ? "Your picks"
-                : tab === "Saved"
-                  ? "Saved pieces"
-                  : "Leaderboard"}
-            </h1>
-            {tab === "Saved" &&
-              (saved.length ? (
-                list(saved)
-              ) : (
-                <p>Use the bookmark on a piece to save it here.</p>
-              ))}
-            {tab === "Leaderboard" &&
-              (!data ? (
-                <p>Loading votes…</p>
-              ) : data.totals.length ? (
-                list([...ids].sort((a, b) => score(b) - score(a)))
-              ) : (
-                <p>No votes yet. Choose a piece to start the rankings.</p>
-              ))}
-            {tab === "Vote" && (
-              <>
+            {complete ? (
+              <section className="champ">
+                <Crown />
+                <h1>
+                  Your <em>winner</em>
+                </h1>
+                <button onClick={() => show(picks[rounds])}>
+                  <Image
+                    unoptimized
+                    width={320}
+                    height={320}
+                    alt=""
+                    src={pieces[picks[rounds]].image}
+                  />
+                  <h2>{pieces[picks[rounds]].name}</h2>
+                </button>
                 <div className="actions">
-                  <Button
-                    variant="ghost"
-                    disabled={disabled}
-                    onClick={() => submit(null, true)}
-                  >
-                    <Undo2 />
-                    Undo last round
+                  <Button className="vote" onClick={() => change([])}>
+                    Play again
                   </Button>
-                  <Button
-                    className="vote"
-                    onClick={() => {
-                      setTab("Leaderboard");
-                      reload((n) => n + 1);
-                    }}
-                  >
-                    <Check />
-                    View leaderboard
+                  <Button variant="ghost" onClick={() => setTab("Leaderboard")}>
+                    Leaderboard <ArrowRight />
                   </Button>
                 </div>
-                {list(votes.flatMap((v) => (v.pick === null ? [] : [v.pick])))}
+                <div className="eyebrow">Round winners</div>
+                {list(picks.slice(0, -1))}
+              </section>
+            ) : (
+              <>
+                <h1>
+                  {final ? (
+                    <>
+                      Crown your <em>favorite</em>
+                    </>
+                  ) : (
+                    category.name
+                  )}
+                </h1>
+                <p className="intro">
+                  Tap a piece to vote. Tap the expand icon for details.
+                </p>
+                <section className="tiles" key={round}>
+                  {(final ? picks : category.ids).map((i) => (
+                    <article key={i} className={picked === i ? "chosen" : ""}>
+                      <button
+                        className="pick"
+                        aria-label={`Vote for ${pieces[i].name}`}
+                        disabled={busy}
+                        onClick={() => vote(i)}
+                      >
+                        <Image
+                          unoptimized
+                          width={320}
+                          height={320}
+                          src={pieces[i].image}
+                          alt=""
+                        />
+                        <span>
+                          {pieces[i].name.split(" ").slice(0, -1).join(" ")}
+                        </span>
+                        {picked === i && (
+                          <b>
+                            <Check />
+                          </b>
+                        )}
+                      </button>
+                      <Button
+                        className="inspect"
+                        variant="ghost"
+                        aria-label={`View ${pieces[i].name}`}
+                        disabled={busy}
+                        onClick={() => show(i)}
+                      >
+                        <Expand />
+                      </Button>
+                    </article>
+                  ))}
+                </section>
               </>
-            )}
-            {tab !== "Vote" && (
-              <Button className="vote back" onClick={() => setTab("Vote")}>
-                {complete ? "See your picks" : "Back to voting"}
-                <ArrowRight />
-              </Button>
             )}
           </>
         )}

@@ -1,63 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import pieces from "@/lib/pieces.json";
+import { validBallot } from "@/lib/battles";
 
-function voter(req: NextRequest) {
-  const id = req.cookies.get("ballot")?.value;
-  return id && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)
-    ? id
-    : undefined;
+export async function GET() {
+  const totals = await sql(`select pick, count(*)::int as count
+    from battle_votes cross join lateral unnest(picks) as choices(pick)
+    group by pick`);
+  return Response.json(totals, { headers: { "Cache-Control": "no-store" } });
 }
 
-// Public poll: the random cookie identifies one browser's editable ballot.
-export async function GET(req: NextRequest) {
-  const id = voter(req) ?? crypto.randomUUID();
-  const votes = await sql<{ round: number; pick: number | null }>(
-    "select round,pick from ballots where voter=$1 order by round",
-    [id],
-  );
-  const totals = await sql(
-    "select pick,count(*)::int as count from ballots where pick is not null group by pick",
-  );
-  const response = NextResponse.json(
-    { votes, totals },
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
-  response.cookies.set("ballot", id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: !!process.env.CURSOR_APP_ID,
-    maxAge: 31536000,
-    path: "/",
-  });
-  return response;
-}
-
-export async function POST(req: NextRequest) {
+// Anonymous public game. A random per-browser key lets a retry replace
+// the same ballot without requiring third-party cookies or exposing votes.
+export async function POST(req: Request) {
   const site = req.headers.get("sec-fetch-site");
-  const id = voter(req);
   if (
-    !id ||
     (site !== null && !["same-origin", "none"].includes(site)) ||
     req.headers.get("content-type") !== "application/json"
   )
     return new Response(null, { status: 403 });
-  const { round, pick, undo } = (await req.json().catch(() => null)) ?? {};
+  const { player, mode, picks } = (await req.json().catch(() => null)) ?? {};
   if (
-    !Number.isInteger(round) ||
-    round < 0 ||
-    round >= pieces.length / 2 ||
-    ![null, round * 2, round * 2 + 1].includes(pick)
+    typeof player !== "string" ||
+    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(player) ||
+    !validBallot(mode, picks)
   )
     return new Response(null, { status: 400 });
-  if (undo === true) {
-    await sql("delete from ballots where voter=$1 and round=$2", [id, round]);
-  } else {
-    await sql(
-      `insert into ballots(voter,round,pick) values($1,$2,$3)
-      on conflict(voter,round) do update set pick=excluded.pick`,
-      [id, round, pick],
-    );
-  }
+  await sql(
+    `insert into battle_votes(player,mode,picks) values ($1,$2,$3::int[])
+    on conflict(player,mode) do update set picks=excluded.picks`,
+    [player, mode, picks],
+  );
   return new Response(null, { status: 204 });
 }
