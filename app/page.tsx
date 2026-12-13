@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import confetti from "canvas-confetti";
+import { Loot } from "./loot";
 import Image from "next/image";
 import {
   Bookmark,
-  Heart,
-  ChartNoAxesColumn,
+  Swords,
+  Trophy,
+  Play,
   Undo2,
   ArrowRight,
   Expand,
@@ -18,29 +21,33 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import pieces from "@/lib/pieces.json";
 
-import { battles, categories } from "@/lib/battles";
-import { record, sync, toggleSaved, usePlayer } from "@/lib/player";
+import { battles, bracket } from "@/lib/battles";
+import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
 const tabs = ["Battles", "Leaderboard", "Saved"] as const;
-const icons = [Heart, ChartNoAxesColumn, Bookmark];
+const icons = [Swords, Trophy, Bookmark];
 const ids = pieces.map((_, i) => i);
 
 export default function Poll() {
   const [tab, setTab] = useState<(typeof tabs)[number]>("Battles");
   const [mode, choose] = useState(-1);
-  const { saved, ballots, pending } = usePlayer();
+  const { saved, ballots, pending, seeds, drafts } = usePlayer();
   const [detail, show] = useState<number | null>(null);
-  const [picked, highlight] = useState<number | null>(null);
+
   const [error, failed] = useState(false);
   const [scores, setScores] = useState<{ pick: number; count: number }[]>();
   const [refresh, reload] = useState(0);
-  const busy = picked !== null;
+
   const battle = battles[mode];
   const picks = ballots[mode] ?? [];
-  const round = picks.length;
-  const rounds = battle?.groups.length ?? 0;
-  const final = round === rounds;
-  const complete = round > rounds;
-  const category = categories[battle?.groups[round]];
+
+  const game = bracket(mode, picks, seeds[mode]);
+  const rounds = Math.ceil(Math.log2((battle?.groups.length ?? 1) * 10));
+  const round = game?.history.length ?? 0;
+  const complete = game?.field.length === 1;
+  const final = game?.field.length === 2;
+  const winner = picks[picks.length - 1];
+  const selected = drafts[mode] ?? [];
+  const ready = selected.length === game?.quota;
   const score = (i: number) => scores?.find((t) => t.pick === i)?.count ?? 0;
 
   useEffect(() => {
@@ -66,18 +73,29 @@ export default function Poll() {
       window.removeEventListener("online", load);
     };
   }, [tab, refresh]);
-  function change(next: number[]) {
-    record(mode, next);
+  function change(next: number[], shuffle = false, selection: number[] = []) {
+    record(mode, next, shuffle, selection);
     reload((n) => n + 1);
     window.scrollTo(0, 0);
   }
   function vote(id: number) {
-    if (busy) return;
-    highlight(id);
-    window.setTimeout(() => {
-      change([...picks, id]);
-      highlight(null);
-    }, 380);
+    if (selected.includes(id))
+      draft(
+        mode,
+        selected.filter((i) => i !== id),
+      );
+    else if (!ready || final) draft(mode, final ? [id] : [...selected, id]);
+  }
+  function advance() {
+    if (!ready) return;
+    change([...picks, ...selected]);
+    if (final)
+      void confetti({
+        particleCount: 145,
+        spread: 110,
+        origin: { y: 0.64 },
+        disableForReducedMotion: true,
+      });
   }
   function bookmark(i: number) {
     const active = saved.includes(i);
@@ -157,7 +175,7 @@ export default function Poll() {
                 key={name}
                 className={`tab t${i}`}
                 aria-pressed={tab === name}
-                disabled={busy}
+
                 onClick={() => {
                   if (name === "Battles") choose(-1);
                   setTab(name);
@@ -189,10 +207,7 @@ export default function Poll() {
             </div>
             <h1>{tab === "Saved" ? "Saved pieces" : "Leaderboard"}</h1>
             {tab === "Leaderboard" && (
-              <p>
-                Each round pick earns one vote. The winner earns one more in the
-                final.
-              </p>
+              <p>Every time a piece advances, it earns one vote.</p>
             )}
             {tab === "Saved" ? (
               saved.length ? (
@@ -217,40 +232,40 @@ export default function Poll() {
               Back to battles <ArrowRight />
             </Button>
           </>
-        ) : !battle ? (
+        ) : !battle || !game ? (
           <>
-            <div className="eyebrow">The jewelry game</div>
-            <h1>
-              Choose your <em>battle</em>
+            <h1 className="logo">
+              Jewel <em>Battle</em>
             </h1>
             <p className="intro">
-              Pick one piece from every ten. Then crown your favorite.
+              Keep half the jewels each round. Crown one winner.
             </p>
+            <div className="eyebrow">Choose your battle</div>
             <section className="modes">
-              {battles.map(({ cover, name, groups }, i) => {
-                const count = ballots[i].length;
+              {battles.map(({ name, groups }, i) => {
+                const size = groups.length * 10,
+                  count = ballots[i].length;
                 return (
-                  <button className="mode" key={name} onClick={() => choose(i)}>
-                    <Image
-                      unoptimized
-                      fill
-                      src={pieces[cover].image}
-                      alt=""
-                      loading="eager"
-                    />
-                    <span className="badge">{name}</span>
-                    <span className="caption">
-                      <strong>{groups.length * 10} pieces</strong>
+                  <button
+                    key={name}
+                    className={`mode tier${i}`}
+                    onClick={() => choose(i)}
+                  >
+                    <Loot tier={i} />
+                    <span className="description">
+                      <strong>{name}</strong>
                       <span>
-                        {count > groups.length
-                          ? "See winner"
-                          : count
-                            ? "Resume battle"
-                            : `${groups.length} rounds + final`}
+                        {size} pieces <b>•</b> {Math.ceil(Math.log2(size))}{" "}
+                        rounds
                       </span>
                     </span>
-                    <span className="go">
-                      <ArrowRight />
+                    <span className="launch">
+                      <Play fill="currentColor" size={17} />
+                      {bracket(i, ballots[i], seeds[i])?.field.length === 1
+                        ? "Results"
+                        : count || drafts[i].length
+                          ? "Resume"
+                          : "Play"}
                     </span>
                   </button>
                 );
@@ -260,25 +275,25 @@ export default function Poll() {
         ) : (
           <>
             <div className="controls">
-              <Button
-                disabled={busy}
-                variant="ghost"
-                onClick={() => choose(-1)}
-              >
+              <Button variant="ghost" onClick={() => choose(-1)}>
                 <ArrowLeft />
                 Battles
               </Button>
               <strong aria-live="polite">
                 {complete
                   ? "Battle complete"
-                  : final
-                    ? "Final"
-                    : `Round ${round + 1} of ${rounds}`}
+                  : `Round ${round + 1} / ${rounds}`}
               </strong>
               <Button
-                disabled={busy || !round}
+                disabled={!round}
                 variant="ghost"
-                onClick={() => change(picks.slice(0, -1))}
+                onClick={() =>
+                  change(
+                    game.history.slice(0, -1).flat(),
+                    false,
+                    game.history[round - 1],
+                  )
+                }
               >
                 <Undo2 />
                 Undo
@@ -290,71 +305,74 @@ export default function Poll() {
                 <h1>
                   Your <em>winner</em>
                 </h1>
-                <button onClick={() => show(picks[rounds])}>
+                <button onClick={() => show(winner)}>
                   <Image
                     unoptimized
                     width={320}
                     height={320}
                     alt=""
-                    src={pieces[picks[rounds]].image}
+                    src={pieces[winner].image}
                   />
-                  <h2>{pieces[picks[rounds]].name}</h2>
+                  <h2>{pieces[winner].name}</h2>
                 </button>
                 <div className="actions">
-                  <Button className="vote" onClick={() => change([])}>
+                  <Button className="vote" onClick={() => change([], true)}>
                     Play again
                   </Button>
                   <Button variant="ghost" onClick={() => setTab("Leaderboard")}>
                     Leaderboard <ArrowRight />
                   </Button>
                 </div>
-                <div className="eyebrow">Round winners</div>
-                {list(picks.slice(0, -1))}
+                <div className="eyebrow">Finalists</div>
+                {list(game.history[round - 2])}
               </section>
             ) : (
               <>
+                <div className="track">
+                  <div style={{ width: `${((round + 1) / rounds) * 100}%` }} />
+                </div>
+
                 <h1>
                   {final ? (
-                    <>
-                      Crown your <em>favorite</em>
-                    </>
+                    "Crown your winner"
                   ) : (
-                    category.name
+                    <>
+                      Keep <em>{game.quota}</em> of {game.field.length}
+                    </>
                   )}
                 </h1>
                 <p className="intro">
-                  Tap a piece to vote. Tap the expand icon for details.
+                  {final
+                    ? "Tap your champion."
+                    : `Tap to select or remove.${game.field.length % 2 ? " Half rounds up." : ""}`}
                 </p>
-                <section className="tiles" key={round}>
-                  {(final ? picks : category.ids).map((i) => (
-                    <article key={i} className={picked === i ? "chosen" : ""}>
+                <section className="gridplay" key={round}>
+                  {game.field.map((i) => (
+                    <article
+                      key={i}
+                      className={selected.includes(i) ? "chosen" : ""}
+                    >
                       <button
                         className="pick"
-                        aria-label={`Vote for ${pieces[i].name}`}
-                        disabled={busy}
+                        aria-pressed={selected.includes(i)}
+                        aria-label={pieces[i].name}
+                        disabled={ready && !selected.includes(i) && !final}
                         onClick={() => vote(i)}
                       >
                         <Image
                           unoptimized
-                          width={320}
-                          height={320}
+                          width={600}
+                          height={600}
                           src={pieces[i].image}
                           alt=""
                         />
-                        <span>
-                          {pieces[i].name.split(" ").slice(0, -1).join(" ")}
-                        </span>
-                        {picked === i && (
-                          <b>
-                            <Check />
-                          </b>
-                        )}
+                        <span>{pieces[i].name}</span>
+                        <b>{selected.includes(i) && <Check />}</b>
                       </button>
                       <Button
                         className="inspect"
                         variant="ghost"
                         aria-label={`View ${pieces[i].name}`}
-                        disabled={busy}
                         onClick={() => show(i)}
                       >
                         <Expand />
@@ -362,6 +380,22 @@ export default function Poll() {
                     </article>
                   ))}
                 </section>
+                <div className="dock">
+                  <div aria-live="polite">
+                    <strong>
+                      {selected.length} / {game.quota}
+                    </strong>{" "}
+                    selected
+                  </div>
+                  <Button className="vote" disabled={!ready} onClick={advance}>
+                    {ready
+                      ? final
+                        ? "Crown winner"
+                        : "Lock in picks"
+                      : `Pick ${game.quota - selected.length} more`}
+                    <ArrowRight />
+                  </Button>
+                </div>
               </>
             )}
           </>

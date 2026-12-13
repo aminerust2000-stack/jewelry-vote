@@ -1,9 +1,9 @@
 import { sql } from "@/lib/db";
-import { validBallot } from "@/lib/battles";
+import { bracket } from "@/lib/battles";
 
 export async function GET() {
   const totals = await sql(`select pick, count(*)::int as count
-    from battle_votes cross join lateral unnest(picks) as choices(pick)
+    from knockout_votes cross join lateral unnest(picks) as choices(pick)
     group by pick`);
   return Response.json(totals, { headers: { "Cache-Control": "no-store" } });
 }
@@ -17,15 +17,16 @@ export async function POST(req: Request) {
     req.headers.get("content-type") !== "application/json"
   )
     return new Response(null, { status: 403 });
-  const { player, mode, picks } = (await req.json().catch(() => null)) ?? {};
+  const { player, mode, picks, seed } =
+    (await req.json().catch(() => null)) ?? {};
   if (
     typeof player !== "string" ||
     !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(player) ||
-    !validBallot(mode, picks)
+    !bracket(mode, picks, seed)
   )
     return new Response(null, { status: 400 });
   await sql(
-    `insert into battle_votes(player,mode,picks) values ($1,$2,$3::int[])
+    `insert into knockout_votes(player,mode,picks) values ($1,$2,$3::int[])
     on conflict(player,mode) do update set picks=excluded.picks`,
     [player, mode, picks],
   );

@@ -8,22 +8,42 @@ export const categories = [
 ];
 
 export const battles = [
-  { name: "Quick", cover: 0, groups: [0, 1] },
-  { name: "Classic", cover: 12, groups: [2, 3, 0, 1] },
-  { name: "Ultimate", cover: 24, groups: [1, 0, 4, 5, 2, 3] },
+  { name: "Quick", groups: [0, 1] },
+  { name: "Classic", groups: [2, 3, 0, 1] },
+  { name: "Ultimate", groups: [1, 0, 4, 5, 2, 3] },
 ];
 
-export function validBallot(mode: number, picks: number[]) {
-  const groups = battles[mode]?.groups;
-  return (
-    Number.isInteger(mode) &&
-    !!groups &&
-    Array.isArray(picks) &&
-    picks.length <= groups.length + 1 &&
-    picks.every((pick, index) =>
-      index === groups.length
-        ? picks.slice(0, index).includes(pick)
-        : categories[groups[index]].ids.includes(pick),
+// Only complete rounds count. The player chooses every survivor.
+export function bracket(mode: number, picks: number[], seed: number) {
+  const battle = battles[mode];
+  if (
+    !Number.isInteger(mode) ||
+    !battle ||
+    !Array.isArray(picks) ||
+    !Number.isInteger(seed)
+  )
+    return null;
+  let field = battle.groups.flatMap((i) => categories[i].ids);
+  if (picks.length > 64) return null;
+  for (let i = field.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 4294967296) * (i + 1));
+    [field[i], field[j]] = [field[j], field[i]];
+  }
+  const history: number[][] = [];
+  let offset = 0;
+  while (offset < picks.length) {
+    if (field.length === 1) return null;
+    const quota = Math.ceil(field.length / 2);
+    const survivors = picks.slice(offset, offset + quota);
+    if (
+      new Set(survivors).size !== quota ||
+      !survivors.every((id) => field.includes(id))
     )
-  );
+      return null;
+    history.push(survivors);
+    offset += quota;
+    field = survivors;
+  }
+  return { field, history, quota: Math.ceil(field.length / 2) };
 }

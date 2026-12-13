@@ -1,16 +1,20 @@
 import { useSyncExternalStore } from "react";
-import { validBallot } from "./battles";
+import { bracket } from "./battles";
 
 type Player = {
   key: string;
+  seeds: number[];
   saved: number[];
   ballots: number[][];
+  drafts: number[][];
   pending: number[];
 };
 const empty: Player = {
   key: "",
+  seeds: [0, 0, 0],
   saved: [],
   ballots: [[], [], []],
+  drafts: [[], [], []],
   pending: [],
 };
 let current: Player | undefined;
@@ -23,19 +27,29 @@ function subscribe(fn: () => void) {
 }
 function snapshot() {
   if (current) return current;
-  const fresh = { ...empty, key: crypto.randomUUID() };
+  const fresh = {
+    ...empty,
+    key: crypto.randomUUID(),
+    seeds: Array.from(crypto.getRandomValues(new Uint32Array(3))),
+  };
   try {
     const value = JSON.parse(localStorage.getItem("jewelry-player") ?? "null");
     if (
       value?.ballots?.length === 3 &&
-      value.ballots.every((p: number[], i: number) => validBallot(i, p))
+      value.drafts?.length === 3 &&
+      value.seeds?.length === 3 &&
+      value.ballots.every((p: number[], i: number) =>
+        bracket(i, p, value.seeds[i]),
+      )
     ) {
       return (current = value as Player);
     }
-    fresh.saved = (localStorage.getItem("mainpunkt-saved") || "")
-      .split(",")
-      .filter(Boolean)
-      .map(Number);
+    fresh.saved =
+      value?.saved ??
+      (localStorage.getItem("mainpunkt-saved") || "")
+        .split(",")
+        .filter(Boolean)
+        .map(Number);
   } catch {
     /* Restricted storage: keep playing in this tab. */
   }
@@ -60,13 +74,30 @@ export function toggleSaved(id: number) {
     : [...player.saved, id];
   update({ ...player, saved });
 }
-export function record(mode: number, picks: number[]) {
+export function draft(mode: number, ids: number[]) {
+  const player = snapshot();
+  const drafts = player.drafts.slice();
+  drafts[mode] = ids;
+  update({ ...player, drafts });
+}
+export function record(
+  mode: number,
+  picks: number[],
+  shuffle = false,
+  selection: number[] = [],
+) {
   const player = snapshot();
   const ballots = player.ballots.slice();
   ballots[mode] = picks;
+  const drafts = player.drafts.slice();
+  drafts[mode] = selection;
+  const seeds = player.seeds.slice();
+  if (shuffle) seeds[mode] = crypto.getRandomValues(new Uint32Array(1))[0];
   update({
     ...player,
     ballots,
+    drafts,
+    seeds,
     pending: [...new Set([...player.pending, mode])],
   });
 }
@@ -82,13 +113,19 @@ async function flush() {
   while (snapshot().pending.length) {
     const {
       key,
+      seeds,
       ballots,
       pending: [mode],
     } = snapshot();
     const res = await fetch("/api/votes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ player: key, mode, picks: ballots[mode] }),
+      body: JSON.stringify({
+        player: key,
+        mode,
+        picks: ballots[mode],
+        seed: seeds[mode],
+      }),
       signal: AbortSignal.timeout(12000),
       keepalive: true,
     });
