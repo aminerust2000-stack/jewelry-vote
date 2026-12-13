@@ -154,7 +154,8 @@ export async function loadAnalytics() {
             count(*)::int as count
      from game_completions
      where completed_at >= now() - interval '13 days'
-     order by day`,
+     group by date_trunc('day', completed_at)::date
+     order by 1`,
   );
   const topPlayers = await sql<{
     player: string;
