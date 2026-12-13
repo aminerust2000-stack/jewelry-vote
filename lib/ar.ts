@@ -4,7 +4,7 @@ export const ar = {
   saved: "المحفوظات",
   jewel: "معركة",
   battle: "الجواهر",
-  intro: "اختاري نص القطع كل جولة… وخلّي قلبك يختار الكوين في الآخر.",
+  intro: "خلّي أغلب القطع تمرّ كل جولة… وخلّي قلبك يختار الفائزة في الآخر.",
   choose: "اختاري معركتك",
   pieces: "قطعة",
   rounds: "جولات",
@@ -62,7 +62,6 @@ export const ar = {
     Ring: "خاتم",
     Bracelet: "سوار",
     Bangle: "إسورة",
-    Anklet: "خلخال",
   } as Record<string, string>,
 };
 

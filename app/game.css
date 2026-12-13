@@ -500,6 +500,7 @@ article {
   z-index: 2;
   backdrop-filter: blur(14px);
   color: var(--dim);
+  direction: ltr;
 }
 .dock strong {
   color: white;

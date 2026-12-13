@@ -4,14 +4,29 @@ export const categories = [
   { name: "Rings", ids: [4, 5, 12, 13, 28, 29, 30, 31, 32, 33] },
   { name: "Bracelets", ids: [6, 7, 14, 15, 34, 35, 36, 37, 38, 39] },
   { name: "Wristwear", ids: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49] },
-  { name: "Anklets", ids: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59] },
 ];
 
 export const battles = [
   { name: "Quick", groups: [0, 1] },
   { name: "Classic", groups: [2, 3, 0, 1] },
-  { name: "Ultimate", groups: [1, 0, 4, 5, 2, 3] },
+  { name: "Ultimate", groups: [1, 0, 4, 2, 3] },
 ];
+
+// Keep about two thirds each round so bigger battles get more levels.
+export function survivors(count: number) {
+  if (count <= 1) return 1;
+  return Math.max(1, Math.min(count - 1, Math.ceil((count * 2) / 3)));
+}
+
+export function levels(size: number) {
+  let remaining = size;
+  let rounds = 0;
+  while (remaining > 1) {
+    remaining = survivors(remaining);
+    rounds += 1;
+  }
+  return rounds;
+}
 
 // Only complete rounds count. The player chooses every survivor.
 export function bracket(mode: number, picks: number[], seed: number) {
@@ -34,16 +49,13 @@ export function bracket(mode: number, picks: number[], seed: number) {
   let offset = 0;
   while (offset < picks.length) {
     if (field.length === 1) return null;
-    const quota = Math.ceil(field.length / 2);
-    const survivors = picks.slice(offset, offset + quota);
-    if (
-      new Set(survivors).size !== quota ||
-      !survivors.every((id) => field.includes(id))
-    )
+    const quota = survivors(field.length);
+    const next = picks.slice(offset, offset + quota);
+    if (new Set(next).size !== quota || !next.every((id) => field.includes(id)))
       return null;
-    history.push(survivors);
+    history.push(next);
     offset += quota;
-    field = survivors;
+    field = next;
   }
-  return { field, history, quota: Math.ceil(field.length / 2) };
+  return { field, history, quota: survivors(field.length) };
 }

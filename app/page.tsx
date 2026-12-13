@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import pieces from "@/lib/pieces.json";
-import { battles, bracket } from "@/lib/battles";
+import { battles, bracket, levels } from "@/lib/battles";
 import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
@@ -58,7 +58,7 @@ export default function Poll() {
   const battle = battles[mode];
   const picks = ballots[mode] ?? [];
   const game = bracket(mode, picks, seeds[mode]);
-  const rounds = Math.ceil(Math.log2((battle?.groups.length ?? 1) * 10));
+  const rounds = levels((battle?.groups.length ?? 1) * 10);
   const round = game?.history.length ?? 0;
   const complete = game?.field.length === 1;
   const final = game?.field.length === 2;
@@ -305,8 +305,7 @@ export default function Poll() {
                     <span className="description">
                       <strong>{ar.modes[i]}</strong>
                       <span>
-                        {size} {ar.pieces} <b>•</b> {Math.ceil(Math.log2(size))}{" "}
-                        {ar.rounds}
+                        {size} {ar.pieces} <b>•</b> {levels(size)} {ar.rounds}
                       </span>
                     </span>
                     <span className="launch">
