@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogContent } from "@/components/ui/dialog";
 import pieces from "@/lib/pieces.json";
-import { battles, bracket, levels } from "@/lib/battles";
+import { PER_ROUND, battles, bracket, levels } from "@/lib/battles";
 import { draft, record, sync, toggleSaved, usePlayer } from "@/lib/player";
 import { ar, materialLabel, pieceLabel } from "@/lib/ar";
 import { isMuted, play, setMuted, subscribeMute } from "@/lib/sfx";
@@ -58,13 +58,13 @@ export default function Poll() {
   const battle = battles[mode];
   const picks = ballots[mode] ?? [];
   const game = bracket(mode, picks, seeds[mode]);
-  const rounds = levels((battle?.groups.length ?? 1) * 10);
+  const rounds = mode >= 0 ? levels(mode) : 0;
   const round = game?.history.length ?? 0;
-  const complete = game?.field.length === 1;
-  const final = game?.field.length === 2;
-  const winner = picks[picks.length - 1];
+  const complete = game?.phase === "done";
+  const final = game?.phase === "final";
+  const winner = complete ? picks[picks.length - 1] : -1;
   const selected = drafts[mode] ?? [];
-  const ready = selected.length === game?.quota;
+  const ready = !!game && selected.length === game.quota;
   const score = (i: number) => scores?.find((t) => t.pick === i)?.count ?? 0;
 
   useEffect(() => {
@@ -106,13 +106,10 @@ export default function Poll() {
   function vote(id: number) {
     if (selected.includes(id)) {
       play("tap");
-      draft(
-        mode,
-        selected.filter((i) => i !== id),
-      );
-    } else if (!ready || final) {
+      draft(mode, []);
+    } else {
       play("select");
-      draft(mode, final ? [id] : [...selected, id]);
+      draft(mode, [id]);
     }
   }
   function advance() {
@@ -291,9 +288,9 @@ export default function Poll() {
             <p className="intro">{ar.intro}</p>
             <div className="eyebrow">{ar.choose}</div>
             <section className="modes">
-              {battles.map(({ name, groups }, i) => {
-                const size = groups.length * 10;
+              {battles.map(({ name, rounds: total }, i) => {
                 const count = ballots[i].length;
+                const state = bracket(i, ballots[i], seeds[i]);
                 return (
                   <a
                     key={name}
@@ -305,12 +302,12 @@ export default function Poll() {
                     <span className="description">
                       <strong>{ar.modes[i]}</strong>
                       <span>
-                        {size} {ar.pieces} <b>•</b> {levels(size)} {ar.rounds}
+                        {PER_ROUND} {ar.pieces} <b>•</b> {total} {ar.rounds}
                       </span>
                     </span>
                     <span className="launch">
                       <Play fill="currentColor" size={17} />
-                      {bracket(i, ballots[i], seeds[i])?.field.length === 1
+                      {state?.phase === "done"
                         ? ar.results
                         : count || drafts[i].length
                           ? ar.resume
@@ -338,11 +335,8 @@ export default function Poll() {
                 variant="ghost"
                 onClick={() => {
                   play("whoosh");
-                  change(
-                    game.history.slice(0, -1).flat(),
-                    false,
-                    game.history[round - 1],
-                  );
+                  const prior = picks[picks.length - 1];
+                  change(picks.slice(0, -1), false, [prior]);
                 }}
               >
                 <Undo2 />
@@ -385,7 +379,7 @@ export default function Poll() {
                   </Button>
                 </div>
                 <div className="eyebrow">{ar.finalists}</div>
-                {list(game.history[round - 2])}
+                {list(game.history.filter((id) => id !== winner))}
               </section>
             ) : (
               <>
@@ -397,16 +391,11 @@ export default function Poll() {
                     ar.crownTitle
                   ) : (
                     <>
-                      {ar.keep} <em>{game.quota}</em> {ar.of}{" "}
-                      {game.field.length}
+                      {ar.keep} <em>1</em> {ar.of} {PER_ROUND}
                     </>
                   )}
                 </h1>
-                <p className="intro">
-                  {final
-                    ? ar.tapChampion
-                    : `${ar.tapSelect}${game.field.length % 2 ? ` ${ar.halfUp}` : ""}`}
-                </p>
+                <p className="intro">{final ? ar.tapChampion : ar.tapSelect}</p>
                 <section className="gridplay" key={round}>
                   {game.field.map((i, index) => (
                     <article
@@ -420,7 +409,7 @@ export default function Poll() {
                         className="pick"
                         aria-pressed={selected.includes(i)}
                         aria-label={pieceLabel(pieces[i].name)}
-                        disabled={ready && !selected.includes(i) && !final}
+                        disabled={false}
                         onClick={() => vote(i)}
                       >
                         <Image
@@ -455,11 +444,7 @@ export default function Poll() {
                     {ar.selected}
                   </div>
                   <Button className="vote" disabled={!ready} onClick={advance}>
-                    {ready
-                      ? final
-                        ? ar.crown
-                        : ar.lock
-                      : `${ar.pickMore} ${game.quota - selected.length} ${ar.more}`}
+                    {ready ? (final ? ar.crown : ar.lock) : ar.pickMore}
                     <ArrowLeft />
                   </Button>
                 </div>

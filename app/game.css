@@ -711,7 +711,7 @@ h2 {
     gap: 14px;
   }
   .gridplay article {
-    width: 100%;
+    width: calc(50% - 7px);
     border-radius: 16px;
   }
   .pick span {
