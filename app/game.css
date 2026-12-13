@@ -239,9 +239,14 @@ p {
   transform: rotate(180deg);
 }
 .modes {
+  /* Physical LTR order: Fast → Classic → Grand (swap RTL card sides). */
+  direction: ltr;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
+}
+.modes .mode {
+  direction: rtl;
 }
 .tier0 {
   --accent: #5df9ff;
