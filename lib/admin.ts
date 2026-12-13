@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { sql } from "@/lib/db";
 import { MODE_COUNT, unpack, sizes, styles } from "@/lib/battles";
+import { displayNameFor } from "@/lib/display-name";
+import { levelFor } from "@/lib/progress-shared";
 import pieces from "@/lib/pieces.json";
+
+const SIZE_LABELS = ["سريعة", "كلاسيكية", "كبرى"] as const;
+const STYLE_LABELS = ["خلطة", "أقراط", "قلائد", "خواتم", "أساور"] as const;
 
 const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const ADMIN_COOKIE = "jewelry_admin";
@@ -93,6 +98,107 @@ export async function loadAnalytics() {
     };
   });
 
+  const [accounts] = await sql<{ count: number }>(
+    `select count(*)::int as count from player_credentials`,
+  );
+  const [progressPlayers] = await sql<{ count: number }>(
+    `select count(*)::int as count from player_progress where games_completed > 0`,
+  );
+  const [gamesDone] = await sql<{ count: number }>(
+    `select coalesce(sum(games_completed), 0)::int as count from player_progress`,
+  );
+  const [pointsSum] = await sql<{
+    total: number;
+    avg: number;
+  }>(
+    `select coalesce(sum(points), 0)::int as total,
+            coalesce(round(avg(points)), 0)::int as avg
+     from player_progress
+     where games_completed > 0`,
+  );
+  const [completions] = await sql<{ count: number }>(
+    `select count(*)::int as count from game_completions`,
+  );
+  const [completionsToday] = await sql<{ count: number }>(
+    `select count(*)::int as count from game_completions
+     where completed_at >= date_trunc('day', now())`,
+  );
+  const [completionsWeek] = await sql<{ count: number }>(
+    `select count(*)::int as count from game_completions
+     where completed_at >= now() - interval '7 days'`,
+  );
+  const [sessions] = await sql<{ count: number }>(
+    `select count(*)::int as count from play_sessions`,
+  );
+  const [activeSessions] = await sql<{ count: number }>(
+    `select count(*)::int as count from play_sessions where cardinality(picks) > 0`,
+  );
+  const [raffleCount] = await sql<{ count: number }>(
+    `select count(*)::int as count from raffle_entries`,
+  );
+
+  const bySizeRows = await sql<{ size: number; count: number }>(
+    `select size, count(*)::int as count
+     from game_completions
+     group by size
+     order by size`,
+  );
+  const byStyleRows = await sql<{ style: number; count: number }>(
+    `select style, count(*)::int as count
+     from game_completions
+     group by style
+     order by style`,
+  );
+  const activity = await sql<{ day: string | Date; count: number }>(
+    `select date_trunc('day', completed_at)::date as day,
+            count(*)::int as count
+     from game_completions
+     where completed_at >= now() - interval '13 days'
+     order by day`,
+  );
+  const topPlayers = await sql<{
+    player: string;
+    points: number;
+    games_completed: number;
+  }>(
+    `select player, points, games_completed
+     from player_progress
+     where games_completed > 0
+     order by points desc, games_completed desc
+     limit 15`,
+  );
+  const achievementRows = await sql<{ id: string; count: number }>(
+    `select unnest(achievements) as id, count(*)::int as count
+     from player_progress
+     group by 1
+     order by count desc`,
+  );
+
+  const sizeMap = new Map(bySizeRows.map((r) => [r.size, r.count]));
+  const styleMap = new Map(byStyleRows.map((r) => [r.style, r.count]));
+  const totalCompletions = completions?.count ?? 0;
+  const progressCount = progressPlayers?.count ?? 0;
+  const raffleEntrants = raffleCount?.count ?? 0;
+
+  // Fill missing days in the last 14-day window for a stable chart.
+  const activityMap = new Map(
+    activity.map((r) => {
+      const day =
+        typeof r.day === "string"
+          ? r.day.slice(0, 10)
+          : r.day.toISOString().slice(0, 10);
+      return [day, r.count] as const;
+    }),
+  );
+  const activitySeries: { day: string; count: number }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setUTCHours(0, 0, 0, 0);
+    d.setUTCDate(d.getUTCDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    activitySeries.push({ day: key, count: activityMap.get(key) ?? 0 });
+  }
+
   return {
     catalog: pieces.length,
     modeSlots: MODE_COUNT,
@@ -109,5 +215,59 @@ export async function loadAnalytics() {
     })),
     modes: modes.slice(0, 40),
     styles: styleTotals,
+    analytics: {
+      accounts: accounts?.count ?? 0,
+      progressPlayers: progressCount,
+      gamesCompleted: gamesDone?.count ?? 0,
+      completionEvents: totalCompletions,
+      completionsToday: completionsToday?.count ?? 0,
+      completionsWeek: completionsWeek?.count ?? 0,
+      pointsTotal: pointsSum?.total ?? 0,
+      pointsAvg: pointsSum?.avg ?? 0,
+      sessions: sessions?.count ?? 0,
+      activeSessions: activeSessions?.count ?? 0,
+      raffleEntrants,
+      raffleRate:
+        progressCount > 0
+          ? Math.round((raffleEntrants / progressCount) * 1000) / 10
+          : 0,
+      funnel: [
+        { step: "حسابات", value: accounts?.count ?? 0 },
+        { step: "جلسات لعب", value: sessions?.count ?? 0 },
+        { step: "معارك مكتملة", value: totalCompletions },
+        { step: "دخلوا السحب", value: raffleEntrants },
+      ],
+      bySize: SIZE_LABELS.map((label, size) => ({
+        label,
+        count: sizeMap.get(size) ?? 0,
+        share:
+          totalCompletions > 0
+            ? Math.round(((sizeMap.get(size) ?? 0) / totalCompletions) * 1000) /
+              10
+            : 0,
+      })),
+      byStyle: STYLE_LABELS.map((label, style) => ({
+        label,
+        count: styleMap.get(style) ?? 0,
+        share:
+          totalCompletions > 0
+            ? Math.round(
+                ((styleMap.get(style) ?? 0) / totalCompletions) * 1000,
+              ) / 10
+            : 0,
+      })),
+      activity: activitySeries,
+      topPlayers: topPlayers.map((row, i) => ({
+        rank: i + 1,
+        name: displayNameFor(row.player),
+        points: row.points,
+        games: row.games_completed,
+        level: levelFor(row.points),
+      })),
+      achievements: achievementRows.map((row) => ({
+        id: row.id,
+        count: row.count,
+      })),
+    },
   };
 }
