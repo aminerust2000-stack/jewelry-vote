@@ -3,7 +3,6 @@ import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
   const site = req.headers.get("sec-fetch-site");
-  // Browser navigations from other sites are blocked; server-to-server is "none"/missing.
   if (site !== null && !["same-origin", "none"].includes(site)) {
     return new Response(null, { status: 403 });
   }
@@ -16,7 +15,7 @@ export async function GET(req: Request) {
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-  if (!authorizeAdmin(req)) {
+  if (!(await authorizeAdmin(req))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const stats = await loadAnalytics();

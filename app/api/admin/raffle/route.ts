@@ -2,7 +2,7 @@ import { authorizeAdmin, adminPassword } from "@/lib/admin";
 import { drawRaffleWinner, listRaffleAdmin } from "@/lib/progress";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 
-function gate(req: Request) {
+async function gate(req: Request) {
   const site = req.headers.get("sec-fetch-site");
   if (site !== null && !["same-origin", "none"].includes(site)) {
     return new Response(null, { status: 403 });
@@ -16,21 +16,21 @@ function gate(req: Request) {
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-  if (!authorizeAdmin(req)) {
+  if (!(await authorizeAdmin(req))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   return null;
 }
 
 export async function GET(req: Request) {
-  const blocked = gate(req);
+  const blocked = await gate(req);
   if (blocked) return blocked;
   const data = await listRaffleAdmin();
   return Response.json(data, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
-  const blocked = gate(req);
+  const blocked = await gate(req);
   if (blocked) return blocked;
   const body = (await req.json().catch(() => null)) ?? {};
   if (body.action !== "draw") {

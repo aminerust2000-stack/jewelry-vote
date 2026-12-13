@@ -1,24 +1,46 @@
+import { createHash } from "node:crypto";
 import { sql } from "@/lib/db";
 import { MODE_COUNT, unpack, sizes, styles } from "@/lib/battles";
 import pieces from "@/lib/pieces.json";
 
 const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+const ADMIN_COOKIE = "jewelry_admin";
 
 export function adminPassword() {
   return process.env.ADMIN_PASSWORD?.trim() ?? "";
 }
 
-/** Bearer ADMIN_PASSWORD for the private admin site. No default password. */
-export function authorizeAdmin(req: Request) {
+function cookieToken(req: Request) {
+  const raw = req.headers.get("cookie") ?? "";
+  const match = raw.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+async function sessionOk(token: string) {
+  if (!token) return false;
+  const hash = createHash("sha256").update(token).digest("hex");
+  const [row] = await sql<{ ok: number }>(
+    `select 1::int as ok from admin_sessions
+     where token_hash = $1 and expires_at > now()
+     limit 1`,
+    [hash],
+  );
+  return Boolean(row);
+}
+
+/**
+ * Admin access: httpOnly session cookie (secret-link UI) or Bearer ADMIN_PASSWORD.
+ * No default password when published.
+ */
+export async function authorizeAdmin(req: Request) {
   const expected = adminPassword();
-  if (!expected) {
-    // Local/dev without a secret: allow so the private admin can use mocks.
-    // Published game never accepts admin calls without ADMIN_PASSWORD.
-    return !published;
-  }
   const header = req.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  return Boolean(match && match[1] === expected);
+  if (expected && match && match[1] === expected) return true;
+  if (await sessionOk(cookieToken(req))) return true;
+  // Local/dev without a secret: allow mocks for tooling only.
+  if (!expected && !published) return true;
+  return false;
 }
 
 export async function loadAnalytics() {

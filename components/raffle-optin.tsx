@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ar } from "@/lib/ar";
-import {
-  markRaffleJoined,
-  useProgress,
-} from "@/lib/progress-client";
+import { markRaffleJoined, useProgress } from "@/lib/progress-client";
 import { play } from "@/lib/sfx";
 
 type Props = {
@@ -37,7 +34,8 @@ export function RaffleOptIn({ playerKey, eligible }: Props) {
 
   if (done || progress.raffleJoined) {
     return (
-      <aside className="raffle soft">
+      <aside className="raffle soft joined">
+        <p className="raffle-eyebrow">✦</p>
         <p className="raffle-title">{ar.raffleJoined}</p>
         <p className="raffle-meta">
           {progress.points} {ar.pointsPlural} · {ar.raffleThanks}
@@ -81,6 +79,7 @@ export function RaffleOptIn({ playerKey, eligible }: Props) {
 
   return (
     <aside className="raffle">
+      <p className="raffle-eyebrow">اختياري</p>
       <p className="raffle-title">{ar.raffleTitle}</p>
       <p className="raffle-hint">{ar.raffleHint}</p>
       <form className="raffle-form" onSubmit={(e) => void submit(e)}>

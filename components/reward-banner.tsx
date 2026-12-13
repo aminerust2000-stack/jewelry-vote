@@ -21,26 +21,36 @@ export function RewardBanner({ active }: { active: boolean }) {
 
   return (
     <div className="reward" aria-live="polite">
+      <div className="reward-glow" aria-hidden />
       {awarded ? (
         <p className="reward-gain">
-          {ar.gained} <strong>+{awarded}</strong>{" "}
-          {awarded === 1 ? ar.points : ar.pointsPlural}
+          <span>{ar.gained}</span>
+          <strong>+{awarded}</strong>
+          <em>{awarded === 1 ? ar.points : ar.pointsPlural}</em>
         </p>
-      ) : null}
+      ) : (
+        <p className="reward-gain quiet">
+          <strong>{progress.points}</strong>
+          <em>{ar.pointsPlural}</em>
+        </p>
+      )}
       <div className="reward-level">
-        <span>
+        <span className="reward-level-tag">
           {ar.level} {xp.level}
         </span>
         <div className="reward-bar">
-          <i style={{ width: `${Math.min(100, (xp.current / xp.need) * 100)}%` }} />
+          <i
+            style={{ width: `${Math.min(100, (xp.current / xp.need) * 100)}%` }}
+          />
         </div>
         <small>
           {xp.current}/{xp.need}
         </small>
       </div>
       <p className="reward-meta">
-        {progress.gamesCompleted} {ar.gamesPlayed} · {progress.points}{" "}
-        {ar.pointsPlural}
+        {progress.displayName && <b>{progress.displayName}</b>}
+        {progress.displayName ? " · " : ""}
+        {progress.gamesCompleted} {ar.gamesPlayed}
       </p>
       {unlocked.length > 0 && (
         <ul className="reward-achs">
