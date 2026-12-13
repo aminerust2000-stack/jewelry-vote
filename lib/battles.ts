@@ -133,12 +133,11 @@ export function unpack(mode: number) {
   };
 }
 
+// Only full-size batches so every Game 1…N has the same piece count and rounds.
 function batches(ids: readonly number[], target: number) {
   const out: number[][] = [];
-  for (let i = 0; i < ids.length; i += target) {
-    const chunk = ids.slice(i, i + target);
-    if (chunk.length >= 2) out.push(chunk);
-    else if (out.length) out[out.length - 1].push(...chunk);
+  for (let i = 0; i + target <= ids.length; i += target) {
+    out.push(ids.slice(i, i + target));
   }
   return out;
 }
