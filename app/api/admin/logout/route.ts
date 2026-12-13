@@ -4,7 +4,11 @@ import {
   readAdminCookie,
 } from "@/lib/admin-session";
 
-export async function POST() {
+export async function POST(req: Request) {
+  const site = req.headers.get("sec-fetch-site");
+  if (site !== null && !["same-origin", "none"].includes(site)) {
+    return new Response(null, { status: 403 });
+  }
   const token = await readAdminCookie();
   await destroyAdminSession(token);
   const res = Response.json(

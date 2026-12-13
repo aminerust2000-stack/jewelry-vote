@@ -9,6 +9,11 @@ const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 // module more than once and reload it on edits, and each copy must share one database.
 const cache = globalThis as unknown as { dbPool?: pg.Pool; dbLocal?: Promise<PGlite> };
 
+type SqlFn = <T = Record<string, unknown>>(
+  text: string,
+  params?: unknown[],
+) => Promise<T[]>;
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
@@ -29,6 +34,42 @@ export async function sql<T = Record<string, unknown>>(
     throw error;
   });
   return (await (await cache.dbLocal).query<T>(text, params)).rows;
+}
+
+/** Run work in one DB transaction (Postgres pool client or PGlite). */
+export async function withTransaction<T>(fn: (query: SqlFn) => Promise<T>): Promise<T> {
+  if (databaseUrl !== "") {
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    const client = await cache.dbPool.connect();
+    try {
+      await client.query("begin");
+      const query: SqlFn = async (text, params = []) =>
+        (await client.query(text, params)).rows as never[];
+      const result = await fn(query);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  const building =
+    process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
+  if (published && !building) {
+    throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+  }
+  cache.dbLocal ??= startLocal().catch((error: unknown) => {
+    cache.dbLocal = undefined;
+    throw error;
+  });
+  const db = await cache.dbLocal;
+  return db.transaction(async (tx) => {
+    const query: SqlFn = async (text, params = []) =>
+      (await tx.query(text, params)).rows as never[];
+    return fn(query);
+  });
 }
 
 async function startLocal(): Promise<PGlite> {

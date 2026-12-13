@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
 import { adminPassword } from "@/lib/admin";
@@ -16,14 +16,25 @@ export function expectedAdminPassword() {
   return adminPassword();
 }
 
-/** Compare submitted password to ADMIN_PASSWORD (trimmed). */
+function safeEqualString(a: string, b: string) {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) {
+    // Still run a compare to keep timing closer on length mismatches.
+    timingSafeEqual(ba, ba);
+    return false;
+  }
+  return timingSafeEqual(ba, bb);
+}
+
+/** Compare submitted password to ADMIN_PASSWORD (trimmed, timing-safe). */
 export function passwordMatches(submitted: string) {
   const expected = expectedAdminPassword();
   if (!expected) {
     // Local only: no secret bound yet — refuse on published hosts.
     return !published && submitted.trim().length > 0;
   }
-  return submitted.trim() === expected;
+  return safeEqualString(submitted.trim(), expected);
 }
 
 export async function createAdminSession() {

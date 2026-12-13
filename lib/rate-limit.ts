@@ -45,8 +45,25 @@ export async function rateLimit(key: string, max: number, windowMs: number) {
   }
 }
 
+/**
+ * Prefer platform client IP headers; if only X-Forwarded-For is present,
+ * use the last hop (typically appended by the edge), not the first (client-settable).
+ */
 export function clientKey(req: Request, prefix: string) {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || "local";
-  return `${prefix}:${ip}`;
+  const realIp =
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("true-client-ip")?.trim();
+  if (realIp) return `${prefix}:${realIp}`;
+
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const ip = parts[parts.length - 1];
+    if (ip) return `${prefix}:${ip}`;
+  }
+  return `${prefix}:local`;
 }

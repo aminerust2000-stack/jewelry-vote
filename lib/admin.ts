@@ -34,17 +34,17 @@ async function sessionOk(token: string) {
 }
 
 /**
- * Admin access: httpOnly session cookie (secret-link UI) or Bearer ADMIN_PASSWORD.
- * No default password when published.
+ * Admin access on the public app: httpOnly session cookie only.
+ * Raw ADMIN_PASSWORD is never accepted as a Bearer token from the internet.
  */
 export async function authorizeAdmin(req: Request) {
-  const expected = adminPassword();
-  const header = req.headers.get("authorization") ?? "";
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (expected && match && match[1] === expected) return true;
+  const site = req.headers.get("sec-fetch-site");
+  if (site !== null && !["same-origin", "none"].includes(site)) {
+    return false;
+  }
   if (await sessionOk(cookieToken(req))) return true;
   // Local/dev without a secret: allow mocks for tooling only.
-  if (!expected && !published) return true;
+  if (!adminPassword() && !published) return true;
   return false;
 }
 

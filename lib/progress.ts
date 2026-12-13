@@ -1,5 +1,5 @@
-import { randomInt } from "node:crypto";
-import { sql } from "@/lib/db";
+import { createHash, randomInt } from "node:crypto";
+import { sql, withTransaction } from "@/lib/db";
 import { bracket, unpack } from "@/lib/battles";
 import { displayNameFor } from "@/lib/display-name";
 import {
@@ -51,10 +51,14 @@ export async function loadProgress(
   };
 }
 
+function picksHash(picks: number[]) {
+  return createHash("sha256").update(JSON.stringify(picks)).digest("hex");
+}
+
 /**
  * Award progress when a ballot becomes complete.
- * Idempotent for the same complete payload (no double-award on retry).
- * Re-awards after play-again clears the ballot and the player crowns again.
+ * Claim row + transaction: concurrent completes cannot double-award the same finish.
+ * Re-awards after play-again (new seed) clears the ballot and the player crowns again.
  */
 export async function maybeAwardCompletion(
   player: string,
@@ -82,107 +86,138 @@ export async function maybeAwardCompletion(
     previousPicks !== null && isComplete(mode, previousPicks, seed);
   if (wasComplete) return loadProgress(player);
 
+  const claim = picksHash(picks);
   const base = SIZE_POINTS[parts.size] ?? 10;
 
-  await sql(
-    `insert into player_progress(player, points, games_completed, achievements)
-     values ($1, 0, 0, '{}')
-     on conflict (player) do nothing`,
-    [player],
-  );
-
-  const priorSizes = await sql<{ size: number }>(
-    `select distinct size from game_completions where player = $1`,
-    [player],
-  );
-  const priorStyles = await sql<{ style: number }>(
-    `select distinct style from game_completions where player = $1`,
-    [player],
-  );
-
-  let bonus = 0;
-  if (!priorSizes.some((r) => r.size === parts.size)) bonus += 4;
-  if (!priorStyles.some((r) => r.style === parts.style)) bonus += 3;
-  const awarded = base + bonus;
-
-  await sql(
-    `insert into game_completions(player, mode, size, style, points_awarded)
-     values ($1, $2, $3, $4, $5)`,
-    [player, mode, parts.size, parts.style, awarded],
-  );
-
-  const [before] = await sql<{
-    points: number;
-    games_completed: number;
-    achievements: string[];
-  }>(
-    `select points, games_completed, achievements
-     from player_progress where player = $1`,
-    [player],
-  );
-
-  const points = (before?.points ?? 0) + awarded;
-  const gamesCompleted = (before?.games_completed ?? 0) + 1;
-  const owned = new Set(asAchievements(before?.achievements));
-  const newly: AchievementId[] = [];
-
-  const unlock = (id: AchievementId, ok: boolean) => {
-    if (ok && !owned.has(id)) {
-      owned.add(id);
-      newly.push(id);
+  return withTransaction(async (query) => {
+    const claimed = await query<{ player: string }>(
+      `insert into completion_awards(player, mode, seed, picks_hash)
+       values ($1, $2, $3, $4)
+       on conflict do nothing
+       returning player`,
+      [player, mode, seed, claim],
+    );
+    if (!claimed[0]) {
+      // Another request already awarded this finish.
+      const [row] = await query<{
+        points: number;
+        games_completed: number;
+        achievements: string[];
+      }>(
+        `select points, games_completed, achievements
+         from player_progress where player = $1`,
+        [player],
+      );
+      const points = row?.points ?? 0;
+      return {
+        points,
+        level: levelFor(points),
+        gamesCompleted: row?.games_completed ?? 0,
+        achievements: asAchievements(row?.achievements),
+      };
     }
-  };
 
-  unlock("first_crown", gamesCompleted >= 1);
-  unlock("quick_star", parts.size === 0 || priorSizes.some((r) => r.size === 0));
-  unlock(
-    "classic_gem",
-    parts.size === 1 || priorSizes.some((r) => r.size === 1),
-  );
-  unlock(
-    "ultimate_legend",
-    parts.size === 2 || priorSizes.some((r) => r.size === 2),
-  );
-  const stylesDone = new Set([
-    ...priorStyles.map((r) => r.style),
-    parts.style,
-  ]);
-  unlock("style_trio", stylesDone.size >= 3);
-  unlock("five_games", gamesCompleted >= 5);
-  unlock("ten_games", gamesCompleted >= 10);
-  unlock("level_five", levelFor(points) >= 5);
+    await query(
+      `insert into player_progress(player, points, games_completed, achievements)
+       values ($1, 0, 0, '{}')
+       on conflict (player) do nothing`,
+      [player],
+    );
 
-  // Achievement bonus points (small, once each).
-  const achievementBonus = newly.length * 5;
-  const totalPoints = points + achievementBonus;
+    const priorSizes = await query<{ size: number }>(
+      `select distinct size from game_completions where player = $1`,
+      [player],
+    );
+    const priorStyles = await query<{ style: number }>(
+      `select distinct style from game_completions where player = $1`,
+      [player],
+    );
 
-  const achievements = [...owned];
-  await sql(
-    `update player_progress
-     set points = $2,
-         games_completed = $3,
-         achievements = $4::text[],
-         updated_at = now()
-     where player = $1`,
-    [player, totalPoints, gamesCompleted, achievements],
-  );
+    let bonus = 0;
+    if (!priorSizes.some((r) => r.size === parts.size)) bonus += 4;
+    if (!priorStyles.some((r) => r.style === parts.style)) bonus += 3;
+    const awarded = base + bonus;
 
-  // Keep raffle weight in sync for players who already joined.
-  await sql(
-    `update raffle_entries
-     set points = $2, updated_at = now()
-     where player = $1`,
-    [player, totalPoints],
-  );
+    await query(
+      `insert into game_completions(player, mode, size, style, points_awarded)
+       values ($1, $2, $3, $4, $5)`,
+      [player, mode, parts.size, parts.style, awarded],
+    );
 
-  return {
-    points: totalPoints,
-    level: levelFor(totalPoints),
-    gamesCompleted,
-    achievements,
-    awarded: awarded + achievementBonus,
-    newAchievements: newly,
-  };
+    const [before] = await query<{
+      points: number;
+      games_completed: number;
+      achievements: string[];
+    }>(
+      `select points, games_completed, achievements
+       from player_progress where player = $1`,
+      [player],
+    );
+
+    const points = (before?.points ?? 0) + awarded;
+    const gamesCompleted = (before?.games_completed ?? 0) + 1;
+    const owned = new Set(asAchievements(before?.achievements));
+    const newly: AchievementId[] = [];
+
+    const unlock = (id: AchievementId, ok: boolean) => {
+      if (ok && !owned.has(id)) {
+        owned.add(id);
+        newly.push(id);
+      }
+    };
+
+    unlock("first_crown", gamesCompleted >= 1);
+    unlock(
+      "quick_star",
+      parts.size === 0 || priorSizes.some((r) => r.size === 0),
+    );
+    unlock(
+      "classic_gem",
+      parts.size === 1 || priorSizes.some((r) => r.size === 1),
+    );
+    unlock(
+      "ultimate_legend",
+      parts.size === 2 || priorSizes.some((r) => r.size === 2),
+    );
+    const stylesDone = new Set([
+      ...priorStyles.map((r) => r.style),
+      parts.style,
+    ]);
+    unlock("style_trio", stylesDone.size >= 3);
+    unlock("five_games", gamesCompleted >= 5);
+    unlock("ten_games", gamesCompleted >= 10);
+    unlock("level_five", levelFor(points) >= 5);
+
+    const achievementBonus = newly.length * 5;
+    const totalPoints = points + achievementBonus;
+    const achievements = [...owned];
+
+    await query(
+      `update player_progress
+       set points = $2,
+           games_completed = $3,
+           achievements = $4::text[],
+           updated_at = now()
+       where player = $1`,
+      [player, totalPoints, gamesCompleted, achievements],
+    );
+
+    await query(
+      `update raffle_entries
+       set points = $2, updated_at = now()
+       where player = $1`,
+      [player, totalPoints],
+    );
+
+    return {
+      points: totalPoints,
+      level: levelFor(totalPoints),
+      gamesCompleted,
+      achievements,
+      awarded: awarded + achievementBonus,
+      newAchievements: newly,
+    };
+  });
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
